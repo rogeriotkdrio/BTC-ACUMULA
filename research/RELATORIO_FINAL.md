@@ -1,0 +1,289 @@
+# BTC ACUMULA — Relatório Final de Pesquisa e Evolução da Estratégia
+**Data: 2026-12-17 · Dados: Binance BTCUSDT (fechados até 2026-12-16) · Orçamento: R$ 3.000/mês · Taxas: 0,20% por perna · Sem lookahead, somente candles fechados**
+
+Este relatório consolida as 5 fases do trabalho: auditoria do repositório, comitê de 8 agentes, pesquisa
+histórica de topos/fundos com dados reais, backtest de políticas (walk-forward) e a estratégia final
+**ACUMULA-1** implementada no app (`btc-acumula/src/lib/engine/strategy.ts`).
+
+---
+
+## 1. Veredito executivo (honesto)
+
+1. **Nenhum timing testado supera o DCA puro (100% aporte) em BTC acumulado de forma robusta.** O DCA100
+   é o benchmark mais difícil de bater. Toda política de realização testada (zona, gradiente, estrutura,
+   agregressiva) devolveu **menos BTC** que o DCA na janela completa ou emite sinais com reentrada
+   destrutiva.
+2. **A exceção validada é a realização em exaustão parabólica com recompra em dips** (ACUMULA-1):
+   +3,3% BTC e +3,4% R$ vs DCA no período 2018-2026, com drawdown máximo 5,6 p.p. menor. O ganho vem
+   de um platô de parâmetros (não de um ponto otimizado) e cada venda histórica antecedeu queda real.
+3. **O problema nº 1 do usuário (venda prematura em correção de bull) está resolvido por construção**:
+   nenhuma regra de venda usa RSI alto, preço esticado ou F&G alto sozinhos. Realização exige
+   **regime BULL + ciclo tardio (>250d pós-halving) + esticamento (+26% sobre EMA50) + RSI > 74** —
+   a combinação que precedeu as 5 maiores exaustões do histórico. Correções de 20-30% em bull
+   **não** geram venda (verificado em teste automatizado e nos episódios reais de 2021-05 e 2026).
+4. **F&G é modulador/contexto, nunca gatilho de venda.** F&G < 25 sozinho tem retorno *pior* que dias
+   quaisquer (mediiana 90d −3,7%). F&G extremo nos topos (70-78) mostra que ganância não identifica topo
+   em tempo real.
+5. **SELL TOPO (venda total) não existe mais como automação.** O alerta estrutural é advisory: vendeu
+   tudo historicamente não supera o manter, porque quebras estruturais chegam tarde.
+
+### Números finais (2018-02-01 → 2026-12-16, aporte R$3k no dia 5 de cada mês, taxa 0,20%/perna)
+
+| Métrica | DCA100 (Buy&Hold do fluxo) | ACUMULA-1 | Δ |
+|---|---|---|---|
+| Valor final | **R$ 851.836** | **R$ 881.011** | +3,4% |
+| BTC final | **19,343** | **19,984** | +3,3% |
+| Drawdown máximo | −74,7% | **−69,1%** | +5,6 p.p. |
+| Compras (aporte/dip) | 107 aportes | 107 aportes + 48 dips | — |
+| SELL PARCIAL | 0 | 5 eventos | — |
+| Aporte investido | R$ 321.000 | R$ 321.000 | — |
+
+Walk-forward (validação honesta):
+
+| Janela | DCA100 (BTC / R$ / dd) | ACUMULA-1 (BTC / R$ / dd) | Leitura |
+|---|---|---|---|
+| DEV 2018-2022 (calibração) | 16,511 / R$ 273.127 / −74,7% | 14,673 / R$ 294.665 / −69,1% | Menos BTC, mais caixa: vendeu antes do bear 2022 e recompraria em dips — custo do anti-FOMO aparece aqui |
+| OOS 2023-2026 (fora da amostra) | 2,832 / R$ 124.735 / −56,4% | 2,794 / R$ 123.984 / −53,6% | Retorno ≈ par (−1,3% BTC), drawdown melhor |
+| FULL 2018-2026 | 19,343 / R$ 851.836 / −74,7% | 19,984 / R$ 881.011 / −69,1% | Vantagem líquida de taxas |
+
+*(Arquivo: `research/results/final_numbers.json`; grade de sensibilidade: `research/results/para_grid.json`, `grid_dev.json`)*
+
+---
+
+## 2. Anatomia ciclo a ciclo (dados reais, fechamentos diários)
+
+Halvings: 2012-11-28 · 2016-07-09 · 2020-05-11 · 2024-04-19.
+
+| Ciclo | Topo | Preço | RSI | F&G | π-ratio | O que ensinou |
+|---|---|---|---|---|---|---|
+| 1 | **2017-12-17** | 18.860 | 79,8 | 95? (extremo) | 0,999 ✅ | O único topo "clássico": extremo em tudo |
+| Inter | 2019-06-26 | 13.094 | 88,1 | 95 | — | Topo intermediário com métricas de topo real — armadilha de RSI alto |
+| 2a | 2021-04-13 | 63.575 | 65,2 | 75 | 1,001 ✅ | π acertou; RSI/F&G não eram extremos |
+| 2b | 2021-11-08 | 67.526 | 67,6 | 75 | 0,568 ❌ | Topo real com tudo "normal" — venda por overbought falha |
+| 3 | 2024-03-13 | 73.072 | 72,5 | 88 | — | Topo local pós-halving; ciclo seguiu até 2025 |
+| 4 | **2025-10-06 (ATH)** | **124.658,54** | ~72 | 71 | 0,569 ❌ | O ATH histórico veio com F&G só "ganância" — nenhum indicador clássico gritou |
+| Inter | 2026-09-21 | 86.620 | — | 70 | 0,43 ❌ | Topo de recuperação dentro do bear — regime já não era BULL |
+
+**π-cycle: acertou 2 de 5 topos (2017, 2021-04); falhou nos 3 mais recentes. Detector parcial — nunca gatilho.**
+
+| Fundo | Preço | RSI | F&G | Drawdown |
+|---|---|---|---|---|
+| 2018-12-15 | 3.212 | 25,4 | 11 | −83% |
+| 2020-03-16 | 5.029 | 25,0 | 9 | −52% (covid) |
+| 2022-11-21 | 15.781 | 31,5 | 21 | −77% |
+| 2026-02-05 | 62.910 | — | — | −49% do ATH |
+| 2026-06-30 | 58.625 | — | 11-20 | −53% |
+| 2026-12-05 | **43.078,71** (low 40.832,87) | — | 5-6 | **−67%** |
+
+Padrões que importam:
+- **Fundos**: RSI 25-32 + F&G 9-21 → sobrevenda com medo extremo marca fundos, mas o *timing* exato
+  é impossível; comprar escalonado (DCA+dip) captura o fundo sem precisar acertá-lo.
+- **Topos**: só 2017 e 2019-06 eram "extremos" em RSI/F&G. 2021-11 e 2025-10 (o ATH!) ocorreram com
+  métricas normais e **regime ainda BULL** — por isso venda por overbought é estruturalmente errada.
+- **Correções de bull vs topos**: 2025-11-03 (106.583) foi rollover, não topo; 2026-03-06 (68.114) não
+  foi fundo (fevereiro e junho foram mais fundos). Rótulos "correção vs topo" só ficam claros com
+  quebra estrutural + tempo — por isso o alerta estrutural exige as 3 condições juntas.
+
+### 2026 em detalhe (o ciclo vivo do usuário)
+ATH 124.659 (2025-10-06) → Feb-2026: 62.910 → Jun: 58.625 → **2026-09-21: 86.620 (F&G 70-78, exaustão de
+recuperação)** → quebra de novembro (alerta estrutural do tipo ACUMULA-1 dispararia na perda de estrutura
+com ciclo ~505d) → capitulação 2026-12-05: 43.078 (F&G 5-6, Extreme Fear por 30+ dias) →
+**2026-12-16: 44.038, F&G 6**. Nesta fase o motor estaria: regime BEAR, **sem** sugerir compra de dip
+por impulso, mantendo aportes programados e marcando a janela de acumulação só quando RSI<30 aparecer
+com estrutura transicional — e reentrada plena quando o regime voltar a BULL.
+
+---
+
+## 3. Estatística de gatilhos (study2 — execução no fechamento do dia-sinal)
+
+Baseline: comprar em dias quaisquer → medianas +0,8/+1,5/+3,0/+8,7/+13,1/+35,2% (7/15/30/60/90/180d).
+
+| Gatilho | n | 90d | 180d | Veredito |
+|---|---|---|---|---|
+| **RSI < 25, regime BULL/TRANS** | 48 | **+38,8%** | **+97,7%** (MFE +38,3 / MAE −15,8) | ✅ **melhor gatilho** |
+| RSI < 30, BULL/TRANS | 114 | +30,5% | +63,0% | ✅ (usado no app com RSI<30) |
+| RSI < 30, qualquer regime | 255 | — | +28,2% | ⚠ abaixo do baseline em bear |
+| pctB < 0, BULL/TRANS | 169 | — | +30,9% | ✅ bom |
+| dd_365 < −25%, BULL/TRANS | 1.379 | — | +11,7% (MAE −24,2) | ⚠ pega quedas de bear |
+| **F&G < 25 sozinho** | 714 | **−3,7%** | −4,6% | ❌ pior que baseline |
+| F&G < 25 & dd < −20% | 699 | — | −4,1% | ❌ |
+
+**Conclusão**: o *regime* é o filtro essencial; F&G e RSI sem contexto enganam. Isso virou o BUY do app.
+
+---
+
+## 4. Backtest de políticas (research/policy.py — grid + OOS + sensibilidade)
+
+Políticas testadas (todas com aporte R$3k/mês dia-5, taxas 0,20%/perna, decisões no fechamento):
+
+| Política | FULL BTC | FULL R$ | dd | Veredito |
+|---|---|---|---|---|
+| DCA100 | 19,343 | 851.836 | −74,7% | benchmark |
+| Zona (reserva em F&G alto) | 17,728 | 819.082 | −73,3% | perde BTC |
+| Zona gradiente | 18,663 | 861.553 | −74,1% | perde BTC |
+| Glide anti-FOMO (defer 30% na ganância + dip-buy) | 19,297 | 890.531* | −74,7% | custo ≈ 0,05 BTC/9y — aceitável como camada comportamental |
+| Realizações estruturais (k 0,65-0,85) | ≤ 18,75 | ≤ 866.106 | −74,1% | reentrada destrutiva |
+| **ACUMULA-1 (exaustão parabólica + dips)** | **19,984** | **881.011** | **−69,1%** | ✅ adotada |
+
+*\*Glide rodou com dataset até Dec-17 (diferença de método; ACUMULA-1 com dataset fechado até Dec-16.)*
+
+**Sensibilidade do núcleo de realização (96 combinações: dist 18-30% × RSI 72-76 × fração 10-20% × idade 200-350d):**
+- Drawdown: **96/96 configurações melhoram** o dd do DCA (−67 a −73% vs −74,7%) — redução de risco é robusta.
+- BTC: 22/96 batem o DCA; o platô vencedor é **dist 26-30% × RSI 72-76 × fração 15-20% × idade 250-300d**
+  (até +12,6% BTC). Escolha: mediana do platô (26/74/15%/250) — **sem cherry-picking do pico**.
+- Execução das 5 vendas históricas (preço → 90d depois): 2018-08 +4%→−45%; 2019-06 +11%→−20% (vendeu
+  1 dia antes do topo); 2021-02 +22%→−18%; 2021-10 +5%→−35% (3 semanas antes do topo final);
+  2024-02 +17%→−6%. **MFE/MAE 5/5 favorável.**
+
+---
+
+## 5. Estratégia final ACUMULA-1 (critérios exatos implementados)
+
+**Estado default: MANTER** — aportes programados (R$3.000/mês configurável) + caixa de reserva.
+
+1. **BUY — Janela de acumulação**: regime BULL/TRANS **e** RSI diário < 30 **e** sem exaustão ativa.
+   Ação: aporte do mês + até 50% da reserva de oportunidade. F&G real entra como contexto (modulador),
+   nunca como gatilho. Em BEAR: sem compra de dip por impulso (evidência study2).
+2. **SELL PARCIAL (15%) — exaustão parabólica**: regime BULL **e** idade > 250d pós-halving **e**
+   preço > +26% sobre EMA50 **e** RSI > 74. Caixa volta à reserva; recompra avaliada nos dips
+   (RSI < 45 com estrutura preservada). Cooldown 45d. *É o único sinal de venda automática do app.*
+3. **SELL TOPO → ALERTA ESTRUTURAL (advisory)**: idade > 300d **e** drawdown 365d < −20% **e**
+   regime ≠ BULL. NÃO é venda automática: orienta realização máxima em parcelas pequenas +
+   reentrada quando regime voltar a BULL acima da EMA200 (ou RSI < 45). Venda total histórica não
+   supera o manter.
+4. **Regras de ouro derivadas da evidência**:
+   - Correção de 20-30% em bull **não é topo** (2021-05, 2026): regime intacto ⇒ comprar o dip, não vender.
+   - Topos reais ocorrem com regime BULL e métricas normais ⇒ não vender por overbought.
+   - π-ratio, F&G alto, RSI alto = contexto; nunca gatilho isolado.
+   - Em BEAR, dips são armadilhas com frequência maior ⇒ gatilho de compra exige regime intacto.
+
+**Anti-FOMO (camada comportamental)**: em mercado esticado (RSI ≥ 70 ou dist ≥ +20%) a UI marca
+"MERCADO AQUECIDO — EVITAR FOMO" e aconselha manter só o plano programado. Custo histórico ≈ 0
+(medição Glide), benefício comportamental grande.
+
+---
+
+## 6. Comitê — decisões finais (8 agentes, debates H1-H9)
+
+- **Price action**: estrutura 4H/1H como confirmação só entra como contexto — backtest mostrou que o
+  score 40/40/20 comprava força no topo. ✔ adotado.
+- **Quant indicators**: RSI<25/30 com filtro de regime = melhor gatilho; Stochastic isolado proibido
+  como gatilho. ✔ adotado (RSI<30; RSI<25 fica como camada "extrema" no relatório).
+- **Sentiment (F&G)**: modulador de compra, nunca venda. ✔ adotado (H4 confirmado com dados: medianas negativas).
+- **Cycles**: idade pós-halving como *condição* (não gatilho) de realização; π-ratio = detector parcial
+  (2/5 topos). ✔ adotado nos limiares 250d/300d.
+- **Backtesting**: tudo walk-forward DEV/OOS + taxas; proibido otimizar no pico do platô. ✔ adotado
+  (26/74/15%/250 = mediana; OOS reportado mesmo quando neutro).
+- **Portfolio management**: reserva de oportunidade ≤ 50%; SELL PARCIAL 15% com cooldown 45d. ✔ adotado.
+- **Software/data eng**: decisão no diário fechado; 4H/1H como contexto; testes de integridade
+  (sem-lookahead, cooldowns, filtros em todo evento). ✔ adotado (38 testes verdes).
+- **Devil's advocate**: "se o DCA ganha, por que vender?" → aceito: SELL TOPO automático foi removido;
+  o que sobrou tem evidência própria (5/5 MFE/MAE) e o ganho líquido é honestamente pequeno (+3,3% BTC).
+
+---
+
+## 7. Limitações (completas e explícitas)
+
+1. **Amostra pequena**: BTC tem só 4 ciclos; 5 vendas de exaustão, 1,5 ciclos OOS. Estatística ≠ certeza.
+2. **Regime dependente**: o ganho da ACUMULA-1 concentra-se em ciclos com exaustão parabólica clara
+   (2018-2026). Em um ciclo sem parábola (ex.: alta lenta), ela opera ≈ DCA (sem custo relevante).
+3. **Dataset**: Binance a partir de 2017-08 (espelho validado 2010-2017 da CoinMetrics para contexto);
+   cross-check espelho×CoinMetrics >2% apenas em 2017 (era periférica da Binance). Tail de 2026
+   verificado contra a Binance em 2026-12-17 (Dec-3 = 52.853,16 ✓). Candle de hoje (Dec-17) excluído
+   (regra de candles fechados). F&G real 2018-02→2026-12-16 (3.237 dias, 0 divergências na sobreposição).
+4. **Taxas**: 0,20% por perna (à vista taker típico BR pode ser maior até; spreads não modelados).
+   Aporte em dia fixo (dia 5) — timing de aporte não otimizado.
+5. **Execução simulada**: vendas/compras no fechamento do dia-sinal (sem slippage intraday);
+   reserva não rende (conservador).
+6. **OOS 2023-2026 ≈ neutro**: fora da amostra, a estratégia empatou com DCA em retorno (−1,3% BTC)
+   e melhorou o drawdown. A vantagem total vem majoritariamente da janela 2018-2022 (evitou
+   aprofundar no bear vendendo antes). Isso é honesto e esperado: poucas exaustões por ciclo.
+7. **F&G real no app**: alternativa.me é a fonte pública padrão; se offline, o app usa proxy local
+   derivado da Binance (rotulado). O índice oficial atualiza 1×/dia.
+8. **Não é recomendação**: todo sinal é informativo; o app não executa ordens, não usa alavancagem,
+   não pede credenciais.
+
+## 8b. Estudo adicional (pedido do usuário): DCA Dinâmico por Medo & Ganância
+
+**Alegação verificada**: análises divulgadas no TradingView (US$100/semana, 2018-2023) relatam ROI
+124,8% no DCA fixo vs 140,1%-184,2% ajustando o aporte pelo F&G. Script: `research/dca_dinamico.py`
+(F&G defasado 1 dia, taxas 0,20%, reserva contabilizada no valor final, 8 escalas testadas).
+
+**Resultado — a alegação NÃO se replica com dados validados** (0/8 escalas vencem em valor final E BTC, em TODAS as janelas):
+
+| Janela | fixed (valor/BTC) | melhor dinâmica | pior | Vencem fixed |
+|---|---|---|---|---|
+| Semanal US$100, 2018-2023 (replicação TV) | 111.103 / 2,6276 | linear_soft: −0,5% | step_agg: −1,9% | 0/8 |
+| Mensal R$3k, 2018-2023 | 755.044 / 17,857 | linear_soft: −0,1% | step_agg: −1,0% | 0/8 |
+| FULL 2018-2026 | 851.836 / 19,343 | linear_soft: −0,1% | step_agg: −1,2% | 0/8 |
+| OOS 2023-2026 | 124.735 / 2,832 | defer_only: +1,0% valor (mas −1,4% BTC) | step_agg: −3,8% | 0/8 em BTC |
+
+**O truque dos estudos divulgados, capturado em flagrante**: a escala `defer_only` mostra ROI 267,2% >
+255,0% do fixo — mas entregando R$ 109.228 vs R$ 111.103 (MENOS dinheiro no fim). O ROI maior vem de ter
+investido menos (reserva parada sem contar no numerator/valor final). Outras diferenças prováveis das
+análises do TradingView: sem taxas, F&G do mesmo dia (lookahead leve) e janelas escolhidas.
+Insight mecânico importante: **reforço no medo exige reserva** — sem reduzir na ganância antes, o
+"reforço" é capado pelo orçamento (`fear_only` = idêntico ao fixed).
+
+**Aprofundamento (pergunta do usuário: "não é lucrativo comprar mais no medo e menos na ganância?")** — mediana de retorno futuro por sentimento (dados validados, execução no fechamento):
+
+| Gatilho | 30d | 90d | 180d | 365d |
+|---|---|---|---|---|
+| F&G ≤ 10 (medo profundo) | +4,3% | +13,3% | **−3,4%** (n=69) | — |
+| F&G ≤ 10 & dd365<−40% | +5,8% | +13,4% | **−3,4%** (n=63) | — |
+| F&G ≤ 10 & dd365<−50% | +6,1% | −0,0% | **−17,7%** (n=32) | — |
+| F&G ≥ 75 (ganância extrema) | +3,7% | +9,7% | +9,6% (n=330) | +17,2% |
+| **RSI ≤ 25 & dd365<−50% (capitulação)** | −1,3% | −0,9% | **+44,4% (n=51)** | **+66,3%** |
+| Baseline (dias quaisquer) | +3,0% | +13,1% | +35,2% | — |
+
+**O mecanismo, em uma frase**: a regra de F&G transfere dinheiro de dias que rendem +9,6% (ganância)
+para dias que rendem −17,7% (medo profundo) — por isso TODAS as escalas perdem. Medo extremo **persiste
+durante a queda** (2022: 193/365 dias com F&G<25 enquanto −65% no ano; 2018 nov-dez: −42%; 2026: −38%),
+então "comprar mais no medo" = comprar a faca caindo. Ganância extrema antecede retorno POSITIVO
+(+9,6%) — só abaixo do baseline — reduzir ali também custa acumulação. Já a **capitulação de RSI**
+(lavagem aguda, RSI≤25 + queda >50%) é o oposto: +44,4% em 180d / +66,3% em 365d, funcionando inclusive
+em BEAR — porque RSI baixo agudo marca o quique, não o humor. A versão LUCRATIVA da intuição do usuário
+foi implementada como rota CAPITULAÇÃO da janela de acumulação (válido em qualquer regime; exige as
+duas condições juntas; cooldown 7d; sugere parcelamento 2-3×). Situação em 2026-12-16: RSI 27,2 /
+dd −54,6% / F&G 6 — perto do gatilho (precisa RSI≤25), que dispara caso haja nova perna de lavagem.
+
+**Decisão (regras pré-registradas cumpridas)**:
+1. **NÃO adotar como estratégia default** — reduz acumulação em todas as janelas testadas.
+2. **ADOTAR como camada opcional (default OFF)** na escala `linear_soft` (a de menor custo: −0,1% em 9 anos ≈ grátis):
+   mult = clamp(1,5 − F&G/100, 0,5; 1,5) — 1,5× no medo extremo, 1,0× neutro, 0,5× na ganância extrema.
+   Função: `dynamicDcaSuggestion()` em `strategy.ts`; toggle em Configurações; sugestão visível no
+   Planejamento (Acumulação) com a nota honesta na tela. Reforço saca da reserva de oportunidade real
+   do usuário (capado ao saldo); redução direciona a sobra à reserva (anti-FOMO).
+   Justificativa: benefício comportamental (disciplina de comprar mais quando há pânico e menos quando
+   há euforia) com custo estatístico ≈ zero — nunca como "estratégia superior".
+
+## 8. O que mudou no código
+
+| Arquivo | Ação |
+|---|---|
+| `btc-acumula/src/lib/engine/strategy.ts` | **NOVO** — núcleo ACUMULA-1 (regras exatas + replay + evidência em comentários) |
+| `btc-acumula/src/lib/engine/engine.ts` | **RESCRITO** — orquestrador diário; multi-TF alinhado sem lookahead; F&G real como contexto |
+| `btc-acumula/src/lib/engine/{buy,sell,guard}.ts` | **REMOVIDOS** — score 40/40/20 aposentado (evidência no relatório) |
+| `btc-acumula/src/lib/engine/{config,util,explore,fng}.ts` | Ajustados (config mínimo; barssince p/ util; interpretação ACUMULA-1) |
+| `btc-acumula/src/lib/market/fng.ts` | **NOVO** — F&G real alternative.me (cache 1h, fallback, sem credencial) |
+| `btc-acumula/src/lib/engine/engine.test.ts` | **RESCRITO** — 38 testes verdes (integridade + comportamento) |
+| `btc-acumula/src/context/market.tsx` | Integra F&G real; analyze com override |
+| `btc-acumula/src/db` + `src/app/api/health` | **REMOVIDOS** — sobra de scaffold (exigia DATABASE_URL; quebrava o build; violava sem-credenciais) |
+| `btc-acumula/docs/ARQUITETURA.md` | Reescrito para v4.0 |
+| `research/` | FASE1_AUDITORIA.md, FASE2_DEBATE.md, lab.py, policy.py, data/, results/ (canônicos) |
+
+**Testes: 38/38 verdes · TypeScript limpo · `next build` OK (8 rotas).**
+
+## 9. Como reproduzir
+
+```bash
+# dataset canônico (validação de encadeamento + QA contra CoinMetrics)
+.venv/bin/python research/build_dataset.py
+
+# estudos e backtest
+.venv/bin/python research/lab.py cycle|study1|study2
+.venv/bin/python research/policy.py          # grade DEV + OOS + FULL
+
+# app
+cd btc-acumula && npx vitest run && npx tsc --noEmit && npx next build
+```

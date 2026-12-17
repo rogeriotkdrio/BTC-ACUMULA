@@ -103,7 +103,7 @@ export default function MarketPage() {
             <p className="mt-3 text-sm">
               {ev.regime.regime === "BULL" && "Tendência de longo prazo positiva. Nesta fase o app evita sinais de venda só porque o RSI está alto ou o preço está esticado."}
               {ev.regime.regime === "TRANSICAO" && "Tendência indefinida: o preço e as médias de longo prazo não concordam. Sinais de compra e de venda seguem seus filtros normais."}
-              {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa. Recuperações temporárias não encerram o mercado baixista; SELL TOPO fica bloqueado."}
+              {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa. Recuperações temporárias não encerram o mercado baixista: aqui NÃO se compra dip por impulso (evidência: RSI<30 em bear não tem vantagem estatística) e o alerta estrutural tende a ficar ativo."}
             </p>
             <ul className="mt-2 space-y-0.5 text-xs text-muted">
               {ev.regime.reasons.map((r) => (

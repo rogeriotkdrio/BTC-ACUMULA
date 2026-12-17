@@ -68,13 +68,28 @@ export const SCENARIOS: Record<string, Phase[]> = {
     { days: 420, driftPct: 0.12 },
     { days: 300, driftPct: 0.35 },
   ],
+  /** Bull estrutural com correções de ~16% (problema #1 do usuário): NENHUMA é topo de ciclo. */
   bullWithCorrections: [
-    { days: 420, driftPct: 0.12 },
-    { days: 70, driftPct: 0.4 },
-    { days: 12, driftPct: -1.2 },
-    { days: 70, driftPct: 0.4 },
-    { days: 12, driftPct: -1.2 },
-    { days: 70, driftPct: 0.4 },
+    { days: 420, driftPct: 0.3, volPct: 0.15 },
+    { days: 70, driftPct: 0.3, volPct: 0.15 },
+    { days: 8, driftPct: -2.2, volPct: 0.3 },
+    { days: 70, driftPct: 0.3, volPct: 0.15 },
+    { days: 8, driftPct: -2.2, volPct: 0.3 },
+    { days: 70, driftPct: 0.3, volPct: 0.15 },
+  ],
+  /** Capitulação: bull longo + crash persistente (dd365 < −50%, RSI < 25) — gatilho de capitulação dispara mesmo em BEAR. */
+  capitulationCrash: [
+    { days: 420, driftPct: 0.3, volPct: 0.15 },
+    { days: 100, driftPct: -1.1, volPct: 0.25 },
+  ],
+  /** Bull com dips de ~10% que NÃO rompem a EMA200: zero alertas estruturais. */
+  bullWithMildDips: [
+    { days: 420, driftPct: 0.3, volPct: 0.15 },
+    { days: 70, driftPct: 0.4, volPct: 0.15 },
+    { days: 6, driftPct: -1.5, volPct: 0.3 },
+    { days: 70, driftPct: 0.4, volPct: 0.15 },
+    { days: 6, driftPct: -1.5, volPct: 0.3 },
+    { days: 70, driftPct: 0.4, volPct: 0.15 },
   ],
   sideways: [
     { days: 420, driftPct: 0.1 },

@@ -58,7 +58,7 @@ export function LayersPanel({ a }: { a: AnalysisResult }) {
   );
 }
 
-const statusTone = (s: string): Tone => (s.startsWith("BUY") ? "green" : s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
+const statusTone = (s: string): Tone => (s.startsWith("DIP") || s.startsWith("JANELA") ? "green" : s.includes("SUGERIDO") || s.includes("ALERTA ESTRUTURAL ATIVO") || s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") || s.includes("DETERIORAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
 
 export function StrategySummary({ a }: { a: AnalysisResult }) {
   if (!a.ready || !a.evaluation) {
@@ -88,7 +88,7 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
         <span className="font-bold">Interpretação: </span>
         {strategyInterpretation(a)}
       </p>
-      <p className="mt-2 text-[11px] text-muted">Scores são indicadores de contexto, não ordens de compra ou venda.</p>
+      <p className="mt-2 text-[11px] text-muted">Estratégia ACUMULA-1: decisão diária, somente candles fechados. Scores são contexto, não ordens.</p>
     </Card>
   );
 }
@@ -129,13 +129,13 @@ function LayerFactors({ title, layer, weight }: { title: string; layer: Layer; w
   );
 }
 
-/** Painel técnico detalhado (sob demanda). */
+/** Painel técnico detalhado (sob demanda) — decisão diária ACUMULA-1. */
 export function EngineDetails({ a }: { a: AnalysisResult }) {
   const [tab, setTab] = useState<"buy" | "partial" | "top">("buy");
   if (!a.ready || !a.evaluation) return <p className="text-sm text-muted">Análise indisponível — aguardando dados.</p>;
   const ev = a.evaluation;
+  const s = ev.strat;
   const cur = tab === "buy" ? ev.buy : tab === "partial" ? ev.partial : ev.top;
-  const d = tab === "buy" ? ev.buy.daily : (cur as typeof ev.partial).daily;
   return (
     <div className="space-y-3">
       <div className="flex gap-1 rounded-xl bg-card2 p-1">
@@ -149,14 +149,33 @@ export function EngineDetails({ a }: { a: AnalysisResult }) {
         <span className="text-sm font-bold">Score {cur.score.toFixed(1)}</span>
         <Badge tone={statusTone(tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus)}>{tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus}</Badge>
       </div>
-      <LayerFactors title="Diário — contexto" layer={d} weight="40%" />
-      <LayerFactors title="4H — confirmação" layer={cur.h4} weight="40%" />
-      <LayerFactors title="1H — gatilho" layer={cur.h1} weight="20%" />
+      <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="rounded-2xl bg-card2 p-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Ciclo</div>
+          <div className="font-bold">{s.cycleAge !== null ? `${s.cycleAge} dias pós-halving` : "—"}</div>
+        </div>
+        <div className="rounded-2xl bg-card2 p-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Drawdown 365d</div>
+          <div className="font-bold">{s.dd365.toFixed(1)}%</div>
+        </div>
+        <div className="rounded-2xl bg-card2 p-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Dist. EMA50</div>
+          <div className="font-bold">{s.distE50 >= 0 ? "+" : ""}{s.distE50.toFixed(1)}%</div>
+        </div>
+        <div className="rounded-2xl bg-card2 p-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted">RSI diário</div>
+          <div className="font-bold">{s.rsi.toFixed(1)}</div>
+        </div>
+      </div>
+      <LayerFactors title="Diário — decisão" layer={cur.layer} weight="100%" />
       <div>
-        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Filtros obrigatórios</div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Condições obrigatórias</div>
         <Checks checks={cur.checks} />
       </div>
-      {tab === "buy" && <p className="text-[11px] text-muted">Memória do setup diário: nota {ev.buy.dailyMemory.toFixed(0)} (maior dos últimos 5 candles diários). Lógica BUY ainda NÃO validada contra o Pine original (arquivo não fornecido).</p>}
+      <p className="text-[11px] leading-relaxed text-muted">
+        <span className="font-bold">Ação sugerida: </span>
+        {cur.action}. Regras e evidência: research/RELATORIO_FINAL.md (backtest 2018-2026, sem lookahead, taxas inclusas).
+      </p>
     </div>
   );
 }

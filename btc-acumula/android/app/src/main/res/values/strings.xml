@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BTC ACUMULA</string>
+    <string name="title_activity_main">BTC ACUMULA</string>
+    <string name="package_name">app.btcacumula</string>
+    <string name="custom_url_scheme">app.btcacumula</string>
+</resources>
