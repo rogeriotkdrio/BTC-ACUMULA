@@ -66,6 +66,8 @@ export interface Settings {
   monthlyAmount: number;
   contributionDay: number;
   immediatePct: number; // % compra imediata (o restante vai para reserva)
+  /** Aporte dinâmico por F&G (opcional, default OFF — ver RELATORIO_FINAL.md §10) */
+  dynamicDca: boolean;
   refreshSec: number;
   demoMode: boolean;
   notifications: {
@@ -86,6 +88,7 @@ export const DEFAULT_SETTINGS: Settings = {
   monthlyAmount: 1000,
   contributionDay: 5,
   immediatePct: 50,
+  dynamicDca: false,
   refreshSec: 30,
   demoMode: false,
   notifications: { enabled: false, technical: true, informative: true, minIntervalMin: 360 },

@@ -63,6 +63,7 @@ export default function SettingsPage() {
           label="Ativar notificações"
           sub="Sem repetição a cada atualização de preço."
         />
+        <Toggle checked={s.dynamicDca} onChange={(v) => set({ dynamicDca: v })} label="Aporte dinâmico (Medo & Ganância)" sub="OPCIONAL — desligado por padrão. Reforça o aporte no medo (até 1,5×) e reduz na ganância (até 0,5×). No backtest 2018-2026 custou ~0,1% vs aporte fixo; benefício anti-FOMO." />
         <Toggle checked={s.notifications.technical} onChange={(v) => setN({ technical: v })} label="Alertas técnicos" sub="Dip de acumulação, SELL PARCIAL e alerta estrutural" />
         <Toggle checked={s.notifications.informative} onChange={(v) => setN({ informative: v })} label="Avisos informativos" sub="Mudança de regime, oportunidade de acumulação" />
         <Field label="Intervalo mínimo entre notificações (min)" inputMode="numeric" value={String(s.notifications.minIntervalMin)} onChange={(e) => setN({ minIntervalMin: num(e.target.value, 5, 1440, 360) })} />

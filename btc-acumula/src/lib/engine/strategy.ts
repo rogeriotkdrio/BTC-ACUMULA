@@ -257,3 +257,76 @@ export function replayStrategy(d: Features, from = 0): { events: SignalEvent[]; 
   }
   return { events, state: st, last };
 }
+
+// ---------------- Aporte dinâmico por Medo & Ganância (OPCIONAL, default OFF) ----------------
+/**
+ * ESTUDO COMPLETO: research/RELATORIO_FINAL.md §10 (DCA Puro vs DCA Dinâmico, replicado
+ * com dados validados 2018-2026, taxas 0,20%, F&G defasado, reserva contabilizada).
+ * Resultado: NENHUMA escala testada (8 variantes) superou o aporte fixo em valor final
+ * e BTC em janela alguma — as alegações de ROI maior do TradingView vêm de investir
+ * MENOS (reserva parada não contabilizada), não de inteligência de timing.
+ * A escala abaixo (linear suave) foi a de MENOR custo (−0,1% em 9 anos ≈ grátis) e é
+ * oferecida como camada COMPORTAMENTAL opcional: reduz o aporte na ganância extrema
+ * (anti-FOMO) e reforça no medo extremo sacando da reserva acumulada (disciplina).
+ * Sempre desligada por padrão — o DCA fixo continua sendo a recomendação base.
+ */
+export const DYNAMIC_DCA = {
+  maxMult: 1.5, // F&G 0 (medo extremo)
+  minMult: 0.5, // F&G 100 (ganância extrema)
+} as const;
+
+export interface DynamicDcaSuggestion {
+  /** multiplicador aplicado ao aporte mensal */
+  mult: number;
+  /** total sugerido para este mês (aporte + uso da reserva, já capado pela reserva disponível) */
+  suggestedTotal: number;
+  /** quanto deste total sai da reserva de oportunidade (0 se mult <= 1) */
+  extraFromReserve: number;
+  /** quanto do aporte normal vai para a reserva (mult < 1) */
+  toReserve: number;
+  /** rótulo do nível de sentimento */
+  label: string;
+  /** nota honesta exibida na UI */
+  note: string;
+}
+
+/** Sugestão de aporte dinâmico (função pura). `fng` = valor real do dia anterior (sem lookahead). */
+export function dynamicDcaSuggestion(fng: number | null, monthlyAmount: number, reserveAvailable: number): DynamicDcaSuggestion {
+  const base = Math.max(0, monthlyAmount);
+  const reserve = Math.max(0, reserveAvailable);
+  if (fng === null || !Number.isFinite(fng) || base === 0) {
+    return {
+      mult: 1,
+      suggestedTotal: base,
+      extraFromReserve: 0,
+      toReserve: 0,
+      label: fng === null ? "sem F&G" : "",
+      note: "Sem índice de Medo & Ganância válido: manter o aporte fixo do mês.",
+    };
+  }
+  const f = Math.max(0, Math.min(100, fng));
+  const mult = Math.round((DYNAMIC_DCA.maxMult - (f / 100) * (DYNAMIC_DCA.maxMult - DYNAMIC_DCA.minMult)) * 100) / 100;
+  const label = f <= 25 ? "MEDO EXTREMO" : f <= 45 ? "MEDO" : f < 55 ? "NEUTRO" : f < 75 ? "GANÂNCIA" : "GANÂNCIA EXTREMA";
+  let suggestedTotal = base * mult;
+  let extraFromReserve = 0;
+  let toReserve = 0;
+  if (mult > 1) {
+    extraFromReserve = Math.min(suggestedTotal - base, reserve);
+    suggestedTotal = base + extraFromReserve;
+  } else if (mult < 1) {
+    toReserve = base - suggestedTotal;
+  }
+  return {
+    mult,
+    suggestedTotal: Math.round(suggestedTotal * 100) / 100,
+    extraFromReserve: Math.round(extraFromReserve * 100) / 100,
+    toReserve: Math.round(toReserve * 100) / 100,
+    label,
+    note:
+      mult > 1
+        ? `F&G ${f} (${label}): reforço de ${mult.toFixed(2)}× no aporte${extraFromReserve > 0 ? `, usando ${extraFromReserve.toFixed(0)} da reserva` : ""}.`
+        : mult < 1
+          ? `F&G ${f} (${label}): aporte reduzido para ${mult.toFixed(2)}× e ${toReserve.toFixed(0)} vão para a reserva (anti-FOMO).`
+          : `F&G ${f} (${label}): aporte normal.`,
+  };
+}

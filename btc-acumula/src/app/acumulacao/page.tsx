@@ -8,6 +8,7 @@ import { Badge, Btn, Card, Empty, Field, Progress, Select, Sheet, Stat, Title, t
 import { useApp } from "@/context/app";
 import { useMarket } from "@/context/market";
 import { accumulationAdvice, marketIntelligence } from "@/lib/engine/explore";
+import { dynamicDcaSuggestion } from "@/lib/engine/strategy";
 import { fmtBrl, fmtBtc, fmtDate, fmtNum, fmtPct, fmtUsd, parseNum, todayIso, uid } from "@/lib/format";
 import { computePosition, valuate } from "@/lib/portfolio";
 import { goalProgress, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
@@ -69,7 +70,10 @@ function nextDate(day: number) {
 function Planning() {
   const { data, update } = useApp();
   const s = data.settings;
-  const sp = splitMonthly(s.monthlyAmount, s.immediatePct);
+  const m = useMarket();
+  const dd = dynamicDcaSuggestion(s.dynamicDca ? (m.analysis.fng ?? null) : null, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance);
+  const effAmount = s.dynamicDca ? dd.suggestedTotal : s.monthlyAmount;
+  const sp = splitMonthly(effAmount, s.immediatePct);
   const set = (p: Partial<typeof s>) => update("settings", { ...s, ...p });
   const numField = (label: string, v: number, on: (n: number) => void, hint?: string) => (
     <Field label={label} hint={hint} inputMode="decimal" value={String(v)} onChange={(e) => { const n = parseNum(e.target.value); on(Number.isFinite(n) && n >= 0 ? n : 0); }} />
@@ -92,6 +96,20 @@ function Planning() {
         <Stat label="Compra programada" value={fmtBrl(sp.immediate)} />
         <Stat label="Reserva de oportunidade" value={fmtBrl(sp.reserve)} />
       </div>
+      {s.dynamicDca && (
+        <div className="mt-3 rounded-2xl border border-line bg-card2 p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Aporte dinâmico · F&G</span>
+            <Badge tone={dd.mult > 1 ? "green" : dd.mult < 1 ? "orange" : "gray"}>{dd.mult.toFixed(2)}× {dd.label}</Badge>
+          </div>
+          <p className="mt-1.5 text-sm font-bold">{dd.suggestedTotal > 0 ? `Sugerido: ${fmtBrl(dd.suggestedTotal)}` : "Sem valor sugerido"}</p>
+          <p className="mt-0.5 text-[11px] text-muted">{dd.note}</p>
+          <p className="mt-1 text-[10px] text-muted">
+            Escala: 1,5× no medo extremo → 0,5× na ganância extrema. Backtest 2018-2026 (dados validados): custo ≈ 0,1% vs aporte fixo —
+            NENHUMA escala dinâmica superou o DCA fixo; a função aqui é comportamental (anti-FOMO).
+          </p>
+        </div>
+      )}
       <p className="mt-2 text-[11px] text-muted">Próximo aporte previsto: {nextDate(s.contributionDay)}</p>
     </Card>
   );

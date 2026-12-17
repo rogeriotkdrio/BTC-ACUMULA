@@ -203,6 +203,38 @@ Políticas testadas (todas com aporte R$3k/mês dia-5, taxas 0,20%/perna, decis�
 8. **Não é recomendação**: todo sinal é informativo; o app não executa ordens, não usa alavancagem,
    não pede credenciais.
 
+## 8b. Estudo adicional (pedido do usuário): DCA Dinâmico por Medo & Ganância
+
+**Alegação verificada**: análises divulgadas no TradingView (US$100/semana, 2018-2023) relatam ROI
+124,8% no DCA fixo vs 140,1%-184,2% ajustando o aporte pelo F&G. Script: `research/dca_dinamico.py`
+(F&G defasado 1 dia, taxas 0,20%, reserva contabilizada no valor final, 8 escalas testadas).
+
+**Resultado — a alegação NÃO se replica com dados validados** (0/8 escalas vencem em valor final E BTC, em TODAS as janelas):
+
+| Janela | fixed (valor/BTC) | melhor dinâmica | pior | Vencem fixed |
+|---|---|---|---|---|
+| Semanal US$100, 2018-2023 (replicação TV) | 111.103 / 2,6276 | linear_soft: −0,5% | step_agg: −1,9% | 0/8 |
+| Mensal R$3k, 2018-2023 | 755.044 / 17,857 | linear_soft: −0,1% | step_agg: −1,0% | 0/8 |
+| FULL 2018-2026 | 851.836 / 19,343 | linear_soft: −0,1% | step_agg: −1,2% | 0/8 |
+| OOS 2023-2026 | 124.735 / 2,832 | defer_only: +1,0% valor (mas −1,4% BTC) | step_agg: −3,8% | 0/8 em BTC |
+
+**O truque dos estudos divulgados, capturado em flagrante**: a escala `defer_only` mostra ROI 267,2% >
+255,0% do fixo — mas entregando R$ 109.228 vs R$ 111.103 (MENOS dinheiro no fim). O ROI maior vem de ter
+investido menos (reserva parada sem contar no numerator/valor final). Outras diferenças prováveis das
+análises do TradingView: sem taxas, F&G do mesmo dia (lookahead leve) e janelas escolhidas.
+Insight mecânico importante: **reforço no medo exige reserva** — sem reduzir na ganância antes, o
+"reforço" é capado pelo orçamento (`fear_only` = idêntico ao fixed).
+
+**Decisão (regras pré-registradas cumpridas)**:
+1. **NÃO adotar como estratégia default** — reduz acumulação em todas as janelas testadas.
+2. **ADOTAR como camada opcional (default OFF)** na escala `linear_soft` (a de menor custo: −0,1% em 9 anos ≈ grátis):
+   mult = clamp(1,5 − F&G/100, 0,5; 1,5) — 1,5× no medo extremo, 1,0× neutro, 0,5× na ganância extrema.
+   Função: `dynamicDcaSuggestion()` em `strategy.ts`; toggle em Configurações; sugestão visível no
+   Planejamento (Acumulação) com a nota honesta na tela. Reforço saca da reserva de oportunidade real
+   do usuário (capado ao saldo); redução direciona a sobra à reserva (anti-FOMO).
+   Justificativa: benefício comportamental (disciplina de comprar mais quando há pânico e menos quando
+   há euforia) com custo estatístico ≈ zero — nunca como "estratégia superior".
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

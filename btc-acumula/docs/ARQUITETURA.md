@@ -64,6 +64,12 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   validado no ciclo real (2021-05, 2025-11, 2026-02).
 - RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
 
+## Aporte dinâmico por F&G (opcional, default OFF)
+`dynamicDcaSuggestion()` (strategy.ts): mult = clamp(1,5 − F&G/100; 0,5–1,5). Reforço no medo saca da
+reserva de oportunidade (capado ao saldo); redução na ganância direciona a sobra à reserva. Estudo
+completo no RELATORIO_FINAL.md §8b: **nenhuma escala dinâmica superou o aporte fixo** (0/8, todas as
+janelas) — o recurso é comportamental (anti-FOMO) com custo ≈ 0,1%/9 anos, e por isso nasce desligado.
+
 ## Notificações
 `planNotifications` (pura): 1 por janela (padrão 6 h), nunca repete chave, separa **alertas técnicos** de
 **avisos informativos**, respeita desativação. Eventos novos: janela de acumulação, SELL PARCIAL sugerido,

@@ -15,7 +15,8 @@ import { generateHourly, SCENARIOS } from "../synthetic";
 import { to4h, toDaily, toWeekly } from "../market/aggregate";
 import { analyze, buildContext, deriveStatus, evaluateAt, initialState, replay, type SignalEvent } from "./engine";
 import { belowCountFromDist } from "./util";
-import { HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
+import { DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
+import { DEFAULT_SETTINGS } from "../types";
 
 const run = (name: string) => {
   const h1 = generateHourly(SCENARIOS[name]);
@@ -232,5 +233,49 @@ describe("analyze() ponta a ponta", () => {
       expect(["BUY_DIP", "SELL_PARCIAL", "SELL_TOP"]).toContain(e.kind);
       expect(e.reason.length).toBeGreaterThan(5);
     }
+  });
+});
+
+describe("aporte dinâmico por F&G (opcional, default OFF)", () => {
+  it("escala linear suave: 1,5× no medo extremo → 0,5× na ganância extrema", () => {
+    expect(dynamicDcaSuggestion(0, 3000, 0).mult).toBe(1.5);
+    expect(dynamicDcaSuggestion(25, 3000, 0).mult).toBe(1.25);
+    expect(dynamicDcaSuggestion(50, 3000, 0).mult).toBe(1);
+    expect(dynamicDcaSuggestion(75, 3000, 0).mult).toBe(0.75);
+    expect(dynamicDcaSuggestion(100, 3000, 0).mult).toBe(0.5);
+    // fora do intervalo: cap em 0..100
+    expect(dynamicDcaSuggestion(-10, 3000, 0).mult).toBe(1.5);
+    expect(dynamicDcaSuggestion(150, 3000, 0).mult).toBe(0.5);
+  });
+
+  it("reforço no medo saca da reserva, capado ao saldo disponível", () => {
+    const a = dynamicDcaSuggestion(10, 3000, 5000); // F&G 10 ⇒ mult 1,40
+    expect(a.suggestedTotal).toBe(4200);
+    expect(a.extraFromReserve).toBe(1200);
+    const b = dynamicDcaSuggestion(10, 3000, 800); // reserva insuficiente: capada
+    expect(b.suggestedTotal).toBe(3800);
+    expect(b.extraFromReserve).toBe(800);
+  });
+
+  it("ganância reduz o aporte e direciona a sobra à reserva (anti-FOMO)", () => {
+    const a = dynamicDcaSuggestion(90, 3000, 0);
+    expect(a.mult).toBe(0.6);
+    expect(a.suggestedTotal).toBe(1800);
+    expect(a.toReserve).toBe(1200);
+    expect(a.extraFromReserve).toBe(0);
+  });
+
+  it("sem F&G ou com aporte zero: comportamento neutro (mult 1)", () => {
+    const a = dynamicDcaSuggestion(null, 3000, 1000);
+    expect(a.mult).toBe(1);
+    expect(a.suggestedTotal).toBe(3000);
+    const b = dynamicDcaSuggestion(10, 0, 1000);
+    expect(b.suggestedTotal).toBe(0);
+  });
+
+  it("config: recurso nasce DESLIGADO por padrão (decisão do estudo §10)", () => {
+    expect(DEFAULT_SETTINGS.dynamicDca).toBe(false);
+    expect(DYNAMIC_DCA.maxMult).toBe(1.5);
+    expect(DYNAMIC_DCA.minMult).toBe(0.5);
   });
 });
