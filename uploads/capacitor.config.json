@@ -1,0 +1,7 @@
+{
+  "appId": "app.btcacumula",
+  "appName": "BTC ACUMULA",
+  "webDir": "out",
+  "backgroundColor": "#0b0e11",
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,162 @@
+"use client";
+
+import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
+import { useState } from "react";
+import type { AnalysisResult } from "@/lib/engine/engine";
+import { layerStates, marketIntelligence, strategyInterpretation } from "@/lib/engine/explore";
+import type { Check as Chk, Layer } from "@/lib/engine/util";
+import { Badge, Card, ScoreBar, Title, toneBg, toneText, type Tone } from "./ui";
+
+export function IntelligenceCard({ a }: { a: AnalysisResult }) {
+  const [open, setOpen] = useState(false);
+  const i = marketIntelligence(a);
+  return (
+    <Card delay={120}>
+      <Title>Inteligência de mercado</Title>
+      <div className={`rounded-2xl border p-3 ${toneBg[i.tone as Tone]}`}>
+        <div className="text-base font-black leading-tight">{i.label}</div>
+        <div className="mt-0.5 text-xs opacity-90">{i.short}</div>
+      </div>
+      <p className="mt-3 text-sm leading-relaxed">{i.explanation}</p>
+      {i.factors.length > 0 && (
+        <>
+          <button onClick={() => setOpen(!open)} className="mt-3 flex items-center gap-1 text-xs font-bold text-gold">
+            {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Fatores que contribuíram
+          </button>
+          {open && (
+            <ul className="mt-2 space-y-1 text-xs text-muted">
+              {i.factors.map((f) => (
+                <li key={f}>• {f}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+export function LayersPanel({ a }: { a: AnalysisResult }) {
+  const { layers, result } = layerStates(a);
+  return (
+    <div className="space-y-2">
+      {layers.map((l) => (
+        <div key={l.tf} className="flex items-center justify-between gap-2 rounded-2xl bg-card2 px-3 py-2">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-muted">
+              {l.tf} · {l.role}
+            </div>
+            <div className={`text-xs font-bold ${toneText[l.tone as Tone]}`}>{l.text}</div>
+          </div>
+        </div>
+      ))}
+      <div className="flex items-center justify-between rounded-2xl border border-line px-3 py-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Resultado</span>
+        <span className="text-sm font-black">{result}</span>
+      </div>
+    </div>
+  );
+}
+
+const statusTone = (s: string): Tone => (s.startsWith("BUY") ? "green" : s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
+
+export function StrategySummary({ a }: { a: AnalysisResult }) {
+  if (!a.ready || !a.evaluation) {
+    return (
+      <Card delay={180}>
+        <Title>Resumo da estratégia</Title>
+        <div className="rounded-2xl bg-card2 p-3 text-sm font-bold text-muted">ANÁLISE INDISPONÍVEL — AGUARDANDO DADOS</div>
+        {a.reason && <p className="mt-2 text-xs text-muted">{a.reason}</p>}
+      </Card>
+    );
+  }
+  const ev = a.evaluation;
+  return (
+    <Card delay={180}>
+      <Title right={<Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "red" : "yellow"}>{ev.regime.label}</Badge>}>Resumo da estratégia</Title>
+      <div className="space-y-3">
+        <ScoreBar label="BUY SCORE" score={ev.buy.score} tone="bg-up" />
+        <ScoreBar label="SELL PARCIAL" score={ev.partial.score} tone="bg-btc" />
+        <ScoreBar label="SELL TOPO" score={ev.top.score} tone="bg-down" />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <Badge tone={statusTone(a.buyStatus)}>BUY: {a.buyStatus}</Badge>
+        <Badge tone={statusTone(a.partialStatus)}>PARCIAL: {a.partialStatus}</Badge>
+        <Badge tone={statusTone(a.topStatus)}>TOPO: {a.topStatus}</Badge>
+      </div>
+      <p className="mt-3 text-sm">
+        <span className="font-bold">Interpretação: </span>
+        {strategyInterpretation(a)}
+      </p>
+      <p className="mt-2 text-[11px] text-muted">Scores são indicadores de contexto, não ordens de compra ou venda.</p>
+    </Card>
+  );
+}
+
+function Checks({ checks }: { checks: Chk[] }) {
+  return (
+    <ul className="space-y-1">
+      {checks.map((c, i) => (
+        <li key={i} className="flex items-start gap-1.5 text-xs">
+          {c.ok ? <Check size={13} className="mt-0.5 shrink-0 text-up" /> : <X size={13} className="mt-0.5 shrink-0 text-down" />}
+          <span className={c.ok ? "" : "text-muted"}>{c.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function LayerFactors({ title, layer, weight }: { title: string; layer: Layer; weight: string }) {
+  return (
+    <div className="rounded-2xl bg-card2 p-3">
+      <div className="mb-1.5 flex justify-between text-xs font-bold">
+        <span>
+          {title} <span className="font-normal text-muted">({weight})</span>
+        </span>
+        <span>{layer.score.toFixed(0)}/100</span>
+      </div>
+      <ul className="space-y-0.5 text-[11px]">
+        {layer.factors.map((f) => (
+          <li key={f.key} className={`flex justify-between gap-2 ${f.points > 0 ? "" : "text-muted"}`}>
+            <span>{f.label}</span>
+            <span className="shrink-0 font-mono">
+              {f.points}/{f.max}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Painel técnico detalhado (sob demanda). */
+export function EngineDetails({ a }: { a: AnalysisResult }) {
+  const [tab, setTab] = useState<"buy" | "partial" | "top">("buy");
+  if (!a.ready || !a.evaluation) return <p className="text-sm text-muted">Análise indisponível — aguardando dados.</p>;
+  const ev = a.evaluation;
+  const cur = tab === "buy" ? ev.buy : tab === "partial" ? ev.partial : ev.top;
+  const d = tab === "buy" ? ev.buy.daily : (cur as typeof ev.partial).daily;
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1 rounded-xl bg-card2 p-1">
+        {(["buy", "partial", "top"] as const).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`min-h-8 flex-1 rounded-lg text-xs font-bold ${tab === t ? "bg-gold text-black" : "text-muted"}`}>
+            {t === "buy" ? "BUY" : t === "partial" ? "SELL PARCIAL" : "SELL TOPO"}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-bold">Score {cur.score.toFixed(1)}</span>
+        <Badge tone={statusTone(tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus)}>{tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus}</Badge>
+      </div>
+      <LayerFactors title="Diário — contexto" layer={d} weight="40%" />
+      <LayerFactors title="4H — confirmação" layer={cur.h4} weight="40%" />
+      <LayerFactors title="1H — gatilho" layer={cur.h1} weight="20%" />
+      <div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Filtros obrigatórios</div>
+        <Checks checks={cur.checks} />
+      </div>
+      {tab === "buy" && <p className="text-[11px] text-muted">Memória do setup diário: nota {ev.buy.dailyMemory.toFixed(0)} (maior dos últimos 5 candles diários). Lógica BUY ainda NÃO validada contra o Pine original (arquivo não fornecido).</p>}
+    </div>
+  );
+}

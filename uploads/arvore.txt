@@ -1,0 +1,76 @@
+bitcoin-accumulation-app-development/
+├── docs/
+│   └── ARQUITETURA.md
+├── public/
+│   └── manifest.webmanifest
+├── scripts/
+│   └── build-static.sh
+├── src/
+│   ├── app/
+│   │   ├── acumulacao/
+│   │   │   └── page.tsx
+│   │   ├── api/
+│   │   │   └── health/
+│   │   │       └── route.ts
+│   │   ├── carteira/
+│   │   │   └── page.tsx
+│   │   ├── configuracoes/
+│   │   │   └── page.tsx
+│   │   ├── diagnostico/
+│   │   │   └── page.tsx
+│   │   ├── diario/
+│   │   │   └── page.tsx
+│   │   ├── mercado/
+│   │   │   └── page.tsx
+│   │   ├── globals.css
+│   │   ├── layout.tsx
+│   │   └── page.tsx
+│   ├── components/
+│   │   ├── BackupPanel.tsx
+│   │   ├── engine.tsx
+│   │   ├── EquityChart.tsx
+│   │   ├── PriceChart.tsx
+│   │   ├── Providers.tsx
+│   │   ├── Shell.tsx
+│   │   └── ui.tsx
+│   ├── context/
+│   │   ├── app.tsx
+│   │   └── market.tsx
+│   ├── db/
+│   │   ├── index.ts
+│   │   └── schema.ts
+│   └── lib/
+│       ├── engine/
+│       │   ├── buy.ts
+│       │   ├── config.ts
+│       │   ├── engine.test.ts
+│       │   ├── engine.ts
+│       │   ├── explore.ts
+│       │   ├── regime.ts
+│       │   ├── sell.ts
+│       │   └── util.ts
+│       ├── indicators/
+│       │   ├── index.ts
+│       │   └── indicators.test.ts
+│       ├── market/
+│       │   ├── aggregate.ts
+│       │   └── binance.ts
+│       ├── diagnostics.ts
+│       ├── format.ts
+│       ├── notifications.ts
+│       ├── planning.ts
+│       ├── portfolio.test.ts
+│       ├── portfolio.ts
+│       ├── storage.ts
+│       ├── synthetic.ts
+│       ├── types.ts
+│       └── useMoney.ts
+├── capacitor.config.json
+├── drizzle.config.json
+├── eslint.config.mjs
+├── next.config.ts
+├── package.json
+├── postcss.config.mjs
+├── README.md
+├── tsconfig.json
+└── vitest.config.mts
