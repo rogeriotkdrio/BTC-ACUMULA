@@ -1,20 +1,91 @@
 "use client";
 
 import { Check, X } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Disclaimer } from "@/components/Shell";
-import { Badge, Card, Title } from "@/components/ui";
+import { Badge, Btn, Card, Title } from "@/components/ui";
+import { useApp } from "@/context/app";
 import { useMarket } from "@/context/market";
+import type { AppData } from "@/lib/storage";
 import { diagnoseCandles } from "@/lib/diagnostics";
 import { fmtDate, fmtNum, fmtTime, timeAgo } from "@/lib/format";
 import { computeFeatures } from "@/lib/indicators";
 import type { Candle } from "@/lib/types";
 
 const PENDING = [
-  "Validação numérica do BUY contra o Pine Script v3.1 no TradingView (arquivo Pine não foi fornecido).",
-  "Notificações nativas do Android via @capacitor/local-notifications (no navegador usa a Notification API).",
-  "Backtest com candles históricos reais da Binance (os testes automatizados usam cenários sintéticos determinísticos).",
+  "Notificações nativas no Android via @capacitor/local-notifications (no navegador usa a Notification API; no iOS Safari, notificações exigem o app instalado na Tela de Início — iOS 16.4+).",
+  "Backtest interativo dentro do app (o backtest oficial roda em research/ com o dataset canônico validado — ver research/RELATORIO_FINAL.md).",
 ];
+
+function BackupCard() {
+  const { data, replaceAll } = useApp();
+  const [msg, setMsg] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const payload = () => JSON.stringify({ app: "btc-acumula", version: 4, exportedAt: new Date().toISOString(), data }, null, 2);
+
+  const exportFile = () => {
+    const blob = new Blob([payload()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `btc-acumula-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setMsg("Backup baixado. Guarde o arquivo (no iPhone ele vai para a pasta Downloads/Arquivos).");
+  };
+
+  const copyClipboard = async () => {
+    try {
+      await navigator.clipboard.writeText(payload());
+      setMsg("Backup copiado para a área de transferência — cole num email, nota ou arquivo.");
+    } catch {
+      setMsg("Não foi possível acessar a área de transferência neste navegador.");
+    }
+  };
+
+  const importFile = async (f: File) => {
+    try {
+      const j = JSON.parse(await f.text()) as { data?: unknown } | unknown;
+      const d = (j && typeof j === "object" && "data" in (j as object) ? (j as { data: unknown }).data : j) as AppData;
+      if (!d || typeof d !== "object" || !Array.isArray((d as AppData).transactions) || !(d as AppData).settings) {
+        throw new Error("estrutura não reconhecida");
+      }
+      if (!window.confirm("Restaurar este backup? Os dados locais atuais serão SUBSTITUÍDOS.")) return;
+      await replaceAll(d);
+      setMsg("Backup restaurado com sucesso.");
+    } catch (e) {
+      setMsg(`Falha ao importar: ${e instanceof Error ? e.message : "arquivo inválido"}`);
+    }
+  };
+
+  return (
+    <Card>
+      <Title>Backup e restauração</Title>
+      <p className="text-xs text-muted">
+        Seus dados (transações, reserva, metas, configurações) ficam apenas neste dispositivo. No iPhone, o Safari pode limpar
+        dados de sites não usados por 7 dias — instale o app na Tela de Início e/ou exporte backups periodicamente.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Btn onClick={exportFile}>Exportar backup</Btn>
+        <Btn onClick={copyClipboard}>Copiar backup</Btn>
+        <Btn onClick={() => fileRef.current?.click()}>Importar backup</Btn>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void importFile(f);
+            e.target.value = "";
+          }}
+        />
+      </div>
+      {msg && <p className="mt-2 text-xs">{msg}</p>}
+    </Card>
+  );
+}
 
 export default function DiagnosticsPage() {
   const m = useMarket();
@@ -82,6 +153,8 @@ export default function DiagnosticsPage() {
         )}
         <p className="mt-2 text-[10px] text-muted">Compare estes valores com o TradingView (BINANCE:BTCUSDT, 1D) para conferir os cálculos.</p>
       </Card>
+
+      <BackupCard />
 
       <Card>
         <Title>Módulos pendentes / limitações</Title>
