@@ -1,0 +1,58 @@
+name: deploy-pages
+# Publica o BTC ACUMULA no GitHub Pages (estático, via Next.js export).
+# A cada push na main (ou disparo manual) o site é atualizado automaticamente.
+# Endereço: https://rogeriotkdrio.github.io/BTC-ACUMULA/
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# um deploy por vez; cancela builds antigos
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: btc-acumula/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+        working-directory: btc-acumula
+
+      - name: Build estático (Next.js export com basePath /BTC-ACUMULA)
+        working-directory: btc-acumula
+        env:
+          NEXT_OUTPUT: export
+          NEXT_PUBLIC_BASE_PATH: /BTC-ACUMULA
+        run: npm run build:android
+
+      - name: Configurar Pages (ativa automaticamente se necessário)
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Publicar artefato
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: btc-acumula/out
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
