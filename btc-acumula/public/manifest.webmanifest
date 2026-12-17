@@ -2,8 +2,8 @@
   "name": "BTC ACUMULA",
   "short_name": "BTC ACUMULA",
   "description": "Assistente pessoal de acumulação de Bitcoin com dados públicos da Binance.",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0b0e11",
@@ -15,13 +15,13 @@
   ],
   "icons": [
     {
-      "src": "/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

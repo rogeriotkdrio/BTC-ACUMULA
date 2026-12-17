@@ -3,13 +3,16 @@ import type { ReactNode } from "react";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
+// Prefixo para hospedagem em subpath (GitHub Pages /BTC-ACUMULA). Vazio no local/APK.
+const BP = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 export const metadata: Metadata = {
   title: "BTC ACUMULA",
   description: "Assistente pessoal de acumulação de Bitcoin com dados públicos da Binance. Ferramenta informativa.",
-  manifest: "/manifest.webmanifest",
+  manifest: `${BP}/manifest.webmanifest`,
   icons: {
-    icon: [{ url: "/icon-512.png", type: "image/png" }],
-    apple: [{ url: "/icon-512.png" }],
+    icon: [{ url: `${BP}/icon-512.png`, type: "image/png" }],
+    apple: [{ url: `${BP}/icon-512.png` }],
   },
 };
 
