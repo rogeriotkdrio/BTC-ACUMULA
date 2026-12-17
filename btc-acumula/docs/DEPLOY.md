@@ -28,13 +28,27 @@ Requisitos: Node 20+. Sem variáveis de ambiente, sem banco, sem credenciais.
 Nada do app precisa mudar: não há segredos para configurar. Suas transações/reserva/metas ficam no
 `localStorage` do SEU aparelho — nada sobe para servidor algum.
 
-## 4. App Android (APK via Capacitor — já configurado no repo)
+## 4. App Android (APK) — via GitHub Actions (sem Android Studio)
+**O APK já foi compilado e publicado**: GitHub → aba **Releases** → baixe `app-debug.apk`
+(padrão de tag: `apk-<branch>-<nº do run>`). Instalação:
+1. Baixe o APK no celular Android (navegador, logado no GitHub).
+2. Toque no arquivo → permita "Instalar apps desconhecidos" para o navegador (aviso padrão do Android).
+3. Instale → o ícone ₿ aparece na tela inicial. O app roda 100% no aparelho (WebView embutida), dados no localStorage.
+
+**Gerar um novo APK** (após mudanças): GitHub → **Actions → build-apk → Run workflow** (branch `main`).
+Fluxo do workflow: `npm ci` → `npm run build:android` (export estático) → `npx cap sync android` →
+`gradlew assembleDebug` (JDK 21) → cria a Release automaticamente. Tempo ≈ 4-7 min.
+
+**Build local** (opcional, exige Android SDK + JDK 21):
 ```bash
 cd btc-acumula
-npm run build
-npx cap sync android
-npx cap open android     # build APK no Android Studio
+npm run build:android && npx cap sync android
+android/gradlew -p android assembleDebug   # APK em android/app/build/outputs/apk/debug/
 ```
+
+**Nota de segurança**: o arquivo `android/btc-acumula.jks` (keystore) está no repositório. O APK atual é
+`debug` (não usa o keystore). Para builds de release assinados, considere mover o keystore para secrets
+do Actions e retirá-lo do git (rotacionando senhas).
 
 ## 5. Usar no iPhone pelo navegador (Safari)
 1. Abra o endereço do app (preview da sessão ou sua URL hospedada) no **Safari**.
