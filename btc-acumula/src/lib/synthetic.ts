@@ -77,6 +77,11 @@ export const SCENARIOS: Record<string, Phase[]> = {
     { days: 8, driftPct: -2.2, volPct: 0.3 },
     { days: 70, driftPct: 0.3, volPct: 0.15 },
   ],
+  /** Capitulação: bull longo + crash persistente (dd365 < −50%, RSI < 25) — gatilho de capitulação dispara mesmo em BEAR. */
+  capitulationCrash: [
+    { days: 420, driftPct: 0.3, volPct: 0.15 },
+    { days: 100, driftPct: -1.1, volPct: 0.25 },
+  ],
   /** Bull com dips de ~10% que NÃO rompem a EMA200: zero alertas estruturais. */
   bullWithMildDips: [
     { days: 420, driftPct: 0.3, volPct: 0.15 },

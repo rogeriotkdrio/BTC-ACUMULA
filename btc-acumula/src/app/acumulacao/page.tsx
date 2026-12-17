@@ -105,8 +105,9 @@ function Planning() {
           <p className="mt-1.5 text-sm font-bold">{dd.suggestedTotal > 0 ? `Sugerido: ${fmtBrl(dd.suggestedTotal)}` : "Sem valor sugerido"}</p>
           <p className="mt-0.5 text-[11px] text-muted">{dd.note}</p>
           <p className="mt-1 text-[10px] text-muted">
-            Escala: 1,5× no medo extremo → 0,5× na ganância extrema. Backtest 2018-2026 (dados validados): custo ≈ 0,1% vs aporte fixo —
-            NENHUMA escala dinâmica superou o DCA fixo; a função aqui é comportamental (anti-FOMO).
+            Escala: 1,5× no medo extremo → 0,5× na ganância extrema. Backtest 2018-2026: NENHUMA escala dinâmica superou o DCA fixo
+            (ganância antecede +9,6% em 180d; medo profundo, −17,7% — a regra troca dias bons por dias ruins). Função: disciplina anti-FOMO.
+            Comprar no medo de forma LUCRATIVA exige capitulação de RSI — o app avisa quando ela ocorre (janela de acumulação).
           </p>
         </div>
       )}

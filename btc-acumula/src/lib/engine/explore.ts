@@ -64,6 +64,16 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
     };
   }
   if (a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO") {
+    if (s.buy.capitulation) {
+      return {
+        label: "CAPITULAÇÃO HISTÓRICA — ACUMULAÇÃO ESCALONADA",
+        tone: "green",
+        short: "Lavagem aguda com queda profunda.",
+        explanation:
+          `RSI ${s.rsi.toFixed(0)} com queda de ${(-s.dd365).toFixed(0)}% da máxima anual: o padrão de capitulação que antecedeu as maiores recuperações (mediana +44% em 180d, n=51) — e que funciona mesmo em mercado baixista. Diferente do medo do índice F&G (que persiste durante a queda), a lavagem de RSI marca o momento do quique. Acumule em 2-3 parcelas, sem pressa.`,
+        factors: topFactors(s.buy.layer.factors),
+      };
+    }
     return {
       label: "JANELA DE ACUMULAÇÃO",
       tone: "green",

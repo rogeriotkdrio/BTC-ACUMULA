@@ -225,6 +225,28 @@ análises do TradingView: sem taxas, F&G do mesmo dia (lookahead leve) e janelas
 Insight mecânico importante: **reforço no medo exige reserva** — sem reduzir na ganância antes, o
 "reforço" é capado pelo orçamento (`fear_only` = idêntico ao fixed).
 
+**Aprofundamento (pergunta do usuário: "não é lucrativo comprar mais no medo e menos na ganância?")** — mediana de retorno futuro por sentimento (dados validados, execução no fechamento):
+
+| Gatilho | 30d | 90d | 180d | 365d |
+|---|---|---|---|---|
+| F&G ≤ 10 (medo profundo) | +4,3% | +13,3% | **−3,4%** (n=69) | — |
+| F&G ≤ 10 & dd365<−40% | +5,8% | +13,4% | **−3,4%** (n=63) | — |
+| F&G ≤ 10 & dd365<−50% | +6,1% | −0,0% | **−17,7%** (n=32) | — |
+| F&G ≥ 75 (ganância extrema) | +3,7% | +9,7% | +9,6% (n=330) | +17,2% |
+| **RSI ≤ 25 & dd365<−50% (capitulação)** | −1,3% | −0,9% | **+44,4% (n=51)** | **+66,3%** |
+| Baseline (dias quaisquer) | +3,0% | +13,1% | +35,2% | — |
+
+**O mecanismo, em uma frase**: a regra de F&G transfere dinheiro de dias que rendem +9,6% (ganância)
+para dias que rendem −17,7% (medo profundo) — por isso TODAS as escalas perdem. Medo extremo **persiste
+durante a queda** (2022: 193/365 dias com F&G<25 enquanto −65% no ano; 2018 nov-dez: −42%; 2026: −38%),
+então "comprar mais no medo" = comprar a faca caindo. Ganância extrema antecede retorno POSITIVO
+(+9,6%) — só abaixo do baseline — reduzir ali também custa acumulação. Já a **capitulação de RSI**
+(lavagem aguda, RSI≤25 + queda >50%) é o oposto: +44,4% em 180d / +66,3% em 365d, funcionando inclusive
+em BEAR — porque RSI baixo agudo marca o quique, não o humor. A versão LUCRATIVA da intuição do usuário
+foi implementada como rota CAPITULAÇÃO da janela de acumulação (válido em qualquer regime; exige as
+duas condições juntas; cooldown 7d; sugere parcelamento 2-3×). Situação em 2026-12-16: RSI 27,2 /
+dd −54,6% / F&G 6 — perto do gatilho (precisa RSI≤25), que dispara caso haja nova perna de lavagem.
+
 **Decisão (regras pré-registradas cumpridas)**:
 1. **NÃO adotar como estratégia default** — reduz acumulação em todas as janelas testadas.
 2. **ADOTAR como camada opcional (default OFF)** na escala `linear_soft` (a de menor custo: −0,1% em 9 anos ≈ grátis):

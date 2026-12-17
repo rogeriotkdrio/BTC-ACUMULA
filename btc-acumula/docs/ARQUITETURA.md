@@ -28,6 +28,7 @@ Estado default = **MANTER + aporte programado** (DCA). Regras emitidas somente n
 | Sinal | Condições obrigatórias (todas) | Ação sugerida |
 |---|---|---|
 | **JANELA DE ACUMULAÇÃO (BUY)** | Regime BULL/TRANS · RSI diário < 30 · sem exaustão ativa | Aporte do mês + até 50% da reserva de oportunidade |
+| **CAPITULAÇÃO (BUY em BEAR)** | RSI diário ≤ 25 · queda > 50% da máxima de 365d | Acumulação escalonada em 2-3 parcelas (única rota de compra válida em bear; mediana +44% em 180d, n=51) |
 | **SELL PARCIAL (exaustão parabólica)** | Regime BULL · idade do ciclo > 250 d pós-halving · preço > EMA50 +26% · RSI > 74 | Realizar **15%**, caixa volta à reserva; reavaliar recompra em dip |
 | **ALERTA ESTRUTURAL (ex-SELL TOPO)** | Idade > 300 d · drawdown 365d < −20% · regime ≠ BULL | **Advisory** — nunca venda total: parcelas pequenas; reentrada quando o regime voltar a BULL acima da EMA200 ou RSI < 45 |
 | **MANTER** | qualquer outro estado | Seguir plano; nenhum timing testado superou o DCA de forma robusta |
@@ -69,6 +70,9 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
 reserva de oportunidade (capado ao saldo); redução na ganância direciona a sobra à reserva. Estudo
 completo no RELATORIO_FINAL.md §8b: **nenhuma escala dinâmica superou o aporte fixo** (0/8, todas as
 janelas) — o recurso é comportamental (anti-FOMO) com custo ≈ 0,1%/9 anos, e por isso nasce desligado.
+Mecanismo: ganância extrema antecede +9,6% (180d) e medo profundo antecede −17,7% (180d) — mover
+dinheiro de ganância para medo troca dias bons por ruins. A compra lucrativa de medo existe e é a rota
+CAPITULAÇÃO (RSI≤25 & dd>50%), ativa na janela de acumulação mesmo em BEAR.
 
 ## Notificações
 `planNotifications` (pura): 1 por janela (padrão 6 h), nunca repete chave, separa **alertas técnicos** de

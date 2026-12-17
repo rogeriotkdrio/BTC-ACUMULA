@@ -51,7 +51,7 @@ describe("integridade dos eventos (cooldowns e filtros obrigatórios)", () => {
       const r = get(n);
       for (const e of r.events) {
         const ev = evaluateAt(r.ctx, e.t)!;
-        if (e.kind === "BUY_DIP") expect(ev.buy.checks.every((c) => c.ok)).toBe(true);
+        if (e.kind === "BUY_DIP") expect(ev.buy.confirmed).toBe(true);
         if (e.kind === "SELL_PARCIAL") expect(ev.partial.checks.every((c) => c.ok)).toBe(true);
         if (e.kind === "SELL_TOP") expect(ev.top.checks.every((c) => c.ok)).toBe(true);
       }
@@ -118,11 +118,27 @@ describe("problema #1 do usuário: correções em bull não são topo de ciclo",
 });
 
 describe("compra dirigida por regime (evidência study2)", () => {
-  it("RSI<30 em BEAR não gera BUY_DIP — regime é filtro obrigatório", () => {
+  it("RSI<30 em BEAR não gera BUY_DIP pela rota clássica — só pela rota CAPITULAÇÃO (RSI≤25 & dd>50%)", () => {
     const r = get("bear");
     for (const e of r.events.filter((x) => x.kind === "BUY_DIP")) {
-      expect(["BULL", "TRANS"]).toContain(evaluateAt(r.ctx, e.t)!.regime.regime);
+      const ev = evaluateAt(r.ctx, e.t)!;
+      if (!["BULL", "TRANS"].includes(ev.regime.regime)) {
+        expect(ev.buy.capitulation).toBe(true);
+        expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
+        expect(ev.strat.dd365).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
+      }
     }
+  });
+
+  it("capitulação: crash profundo dispara BUY_DIP mesmo em BEAR, nos últimos 30 dias", () => {
+    const r = get("capitulationCrash");
+    const n = r.ctx.d.close.length;
+    const caps = r.events.filter((x) => x.kind === "BUY_DIP").filter((e) => e.t >= n - 30);
+    expect(caps.length).toBeGreaterThanOrEqual(1);
+    const ev = evaluateAt(r.ctx, caps[0].t)!;
+    expect(ev.buy.capitulation).toBe(true);
+    expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
+    expect(ev.strat.dd365).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
   });
 
   it("existe cenário em que BUY_DIP dispara com RSI<30 e regime intacto", () => {

@@ -212,7 +212,7 @@ export function deriveStatus(ev: Evaluation, st: StrategyState, iD: number, _las
   void _lastParaAgo;
   const s = ev.strat;
   // BUY
-  const buyOk = s.buy.checks.every((c) => c.ok);
+  const buyOk = s.buy.confirmed;
   const nearDip = s.buy.checks[1].ok || (ev.buy.layer.factors.find((f) => f.key === "rsi")?.points ?? 0) > 0;
   let buyStatus: BuyStatus = "SEM OPORTUNIDADE";
   if (buyOk && iD - st.lastDip <= 3) buyStatus = "DIP CONFIRMADO";

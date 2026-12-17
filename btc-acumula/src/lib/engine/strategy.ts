@@ -41,6 +41,11 @@ export const STRATEGY_CONFIG = {
   top: { minCycleAgeDays: 300, drawdownPct: -20 },
   /** Compra em dip com estrutura intacta (melhor gatilho do study2). */
   dip: { rsi: 30, regimeOk: ["BULL", "TRANS"] as Regime[], cooldownDays: 7 },
+  /** CAPITULAÇÃO (a versão lucrativa de "comprar no medo"): lavagem aguda + queda profunda.
+   *  Evidência (RELATORIO_FINAL.md §8b): RSI≤25 & dd365≤−50% → mediana 180d +44,4% / 365d +66,3%
+   *  (n=51, inclui fundos em BEAR). O F&G≤10 cruza NÃO funciona (180d −3,4% a −17,7%): medo
+   *  persiste durante a queda; RSI baixo marca a lavagem aguda que antecede o quique. */
+  capitulation: { rsi: 25, ddPct: -50 },
   /** Regime diário: mesmo critério simples do app (EMA200/EMA50/slope). */
   minDailyCandles: 365,
 } as const;
@@ -95,7 +100,7 @@ export interface StrategyEval {
   rsi: number;
   fng: number | null;
   piRatio: number | null;
-  buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string };
+  buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; capitulation: boolean };
   partial: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; fraction: number };
   top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean };
 }
@@ -118,24 +123,39 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const regimeOkBuy = C.dip.regimeOk.includes(regime.regime);
   const rsiDepth = Math.max(0, (C.dip.rsi + 6 - rsi) / (C.dip.rsi + 6)); // 0 em RSI=36, 1 em RSI≤0
   const fngFear = fng !== null ? Math.max(0, (45 - fng) / 45) : 0;
-  const buyChecks: Check[] = [
-    { label: `Regime ${regime.regime} (estrutura de alta/transição intacta)`, ok: regimeOkBuy },
-    { label: `RSI diário < ${C.dip.rsi} (sobrevenda com regime preservado)`, ok: rsi < C.dip.rsi },
-    { label: "Sem sinal de exaustão ativo", ok: !(regime.regime === "BULL" && cycleAge !== null && cycleAge > C.para.minCycleAgeDays && dist > C.para.distEma50Pct && rsi > C.para.rsi) },
-  ];
+  const noExhaustion = !(regime.regime === "BULL" && cycleAge !== null && cycleAge > C.para.minCycleAgeDays && dist > C.para.distEma50Pct && rsi > C.para.rsi);
+  // Rota 1 (dip clássico): RSI<30 com regime BULL/TRANS intacto
+  const dipRoute = regimeOkBuy && rsi < C.dip.rsi && noExhaustion;
+  // Rota 2 (capitulação): RSI≤25 + queda > 50% — válida MESMO em BEAR (evidência §8b)
+  const capRoute = rsi <= C.capitulation.rsi && dd <= C.capitulation.ddPct;
+  const buyChecks: Check[] = capRoute
+    ? [
+        { label: `RSI diário ≤ ${C.capitulation.rsi} (lavagem aguda: ${rsi.toFixed(0)})`, ok: true },
+        { label: `Queda > ${-C.capitulation.ddPct}% da máxima de 365d (${dd.toFixed(0)}%)`, ok: true },
+        { label: "Padrão de capitulação histórica — mediana +44% em 180d (n=51)", ok: true },
+      ]
+    : [
+        { label: `Regime ${regime.regime} (estrutura de alta/transição intacta)`, ok: regimeOkBuy },
+        { label: `RSI diário < ${C.dip.rsi} (sobrevenda com regime preservado)`, ok: rsi < C.dip.rsi },
+        { label: "Sem sinal de exaustão ativo", ok: noExhaustion },
+      ];
   const buyLayer = layer([
     fac("rsi", "RSI diário em sobrevenda", 45, rsiDepth),
     fac("regime", "Regime de alta/transição preservado", 30, regimeOkBuy ? 1 : 0),
     fac("fng", "Medo no índice real (contexto)", 15, fngFear),
     fac("dd", "Desconto vs máxima de 365d", 10, Math.max(0, -dd / 50)),
   ]);
-  const buyOk = buyChecks.every((c) => c.ok);
+  const buyOk = dipRoute || capRoute;
   const buy = {
     score: buyLayer.score,
     layer: buyLayer,
     checks: buyChecks,
+    confirmed: buyOk,
+    capitulation: capRoute,
     action: buyOk
-      ? "JANELA DE ACUMULAÇÃO — aporte do mês + até 50% da reserva de oportunidade"
+      ? capRoute
+        ? "CAPITULAÇÃO HISTÓRICA — acumulação escalonada (aporte + reserva em 2-3 parcelas), mesmo em mercado baixista"
+        : "JANELA DE ACUMULAÇÃO — aporte do mês + até 50% da reserva de oportunidade"
       : rsi < C.dip.rsi + 12 && regimeOkBuy
         ? "MONITORANDO dip — aguarde confirmação"
         : "Sem janela de acumulação",
@@ -227,10 +247,18 @@ export function replayStrategy(d: Features, from = 0): { events: SignalEvent[]; 
     last = { i, ev };
     const time = d.candles[i].closeTime;
     const price = d.close[i];
-    // BUY_DIP: confirmado na avaliação
-    if (ev.buy.checks.every((c) => c.ok) && i - st.lastDip >= C.dip.cooldownDays) {
+    // BUY_DIP: rota dip clássica (regime intacto) ou capitulação (RSI≤25 + dd>50%)
+    if (ev.buy.confirmed && i - st.lastDip >= C.dip.cooldownDays) {
       st.lastDip = i;
-      events.push({ kind: "BUY_DIP", time, price, score: ev.buy.score, reason: `RSI ${ev.rsi.toFixed(0)} com ${ev.regime.regime} intacto — janela de acumulação` });
+      events.push({
+        kind: "BUY_DIP",
+        time,
+        price,
+        score: ev.buy.score,
+        reason: ev.buy.capitulation
+          ? `Capitulação: RSI ${ev.rsi.toFixed(0)} com queda ${ev.dd365.toFixed(0)}% — padrão histórico de fundo (+44% mediano em 180d)`
+          : `RSI ${ev.rsi.toFixed(0)} com ${ev.regime.regime} intacto — janela de acumulação`,
+      });
     }
     // SELL_PARCIAL: exaustão confirmada com cooldown
     if (ev.partial.confirmed && i - st.lastPara >= C.para.cooldownDays) {
