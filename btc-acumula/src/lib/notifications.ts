@@ -28,15 +28,15 @@ export function planNotifications(a: AnalysisResult, settings: Settings, state: 
   const candidates: PlannedNotification[] = [];
   const lastEvt = (k: string) => [...a.events].reverse().find((e) => e.kind === k);
   const tag = "Alerta técnico — informativo, não é recomendação.";
-  if (a.buyStatus === "BUY 4 — EXCEPCIONAL") candidates.push({ key: `BUY4:${lastEvt("BUY4")?.time}`, kind: "technical", title: "BUY 4 — EXCEPCIONAL", body: `O motor registrou BUY 4 com filtros confirmados. ${tag}` });
-  else if (a.buyStatus === "BUY 3 — EXTREMO") candidates.push({ key: `BUY3:${lastEvt("BUY3")?.time}`, kind: "technical", title: "BUY 3 — EXTREMO", body: `O motor registrou BUY 3 com filtros confirmados. ${tag}` });
-  if (a.partialStatus === "SELL PARCIAL CONFIRMADO") candidates.push({ key: `SP:${lastEvt("SELL_PARTIAL")?.time}`, kind: "technical", title: "SELL PARCIAL confirmado", body: `Enfraquecimento com perda de estrutura. Não indica fim do ciclo. ${tag}` });
-  if (a.topStatus === "SELL TOPO CONFIRMADO") candidates.push({ key: `ST:${lastEvt("SELL_TOP")?.time}`, kind: "technical", title: "SELL TOPO confirmado", body: `Possível exaustão de ciclo (probabilístico, sem certeza). ${tag}` });
+  if (a.buyStatus === "DIP CONFIRMADO") candidates.push({ key: `DIP:${lastEvt("BUY_DIP")?.time}`, kind: "technical", title: "Janela de acumulação confirmada", body: `RSI em sobrevenda com regime de alta intacto. ${tag}` });
+  else if (a.buyStatus === "JANELA DE ACUMULAÇÃO") candidates.push({ key: `WIN:${a.evaluation.iD}`, kind: "informative", title: "Janela de acumulação", body: `Condições favoráveis à acumulação. ${tag}` });
+  if (a.partialStatus === "SELL PARCIAL SUGERIDO") candidates.push({ key: `SP:${lastEvt("SELL_PARCIAL")?.time}`, kind: "technical", title: "SELL PARCIAL sugerido (15%)", body: "Exaustão parabólica em bull avançado. Não indica fim do ciclo. " + tag });
+  if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") candidates.push({ key: `ST:${lastEvt("SELL_TOP")?.time}`, kind: "technical", title: "Alerta estrutural ativo", body: "Ciclo avançado com estrutura quebrada. Realização em parcelas pequenas; núcleo permanece. " + tag });
   const regime = a.evaluation.regime;
   if (state.lastRegime && state.lastRegime !== regime.regime) candidates.push({ key: `REG:${regime.regime}:${a.evaluation.iD}`, kind: "informative", title: "Mudança de regime", body: `O regime passou para ${regime.label}. Aviso informativo.` });
   next.lastRegime = regime.regime;
   const intel = marketIntelligence(a);
-  if (intel.label === "OPORTUNIDADE DE ACUMULAÇÃO") candidates.push({ key: `OPP:${a.evaluation.iD}`, kind: "informative", title: "Oportunidade de acumulação", body: "Condições técnicas favoráveis identificadas. Aviso informativo." });
+  if (intel.label === "JANELA DE ACUMULAÇÃO") candidates.push({ key: `OPP:${a.evaluation.iD}`, kind: "informative", title: "Oportunidade de acumulação", body: "Condições técnicas favoráveis identificadas. Aviso informativo." });
 
   const send: PlannedNotification[] = [];
   if (cfg.enabled && now - state.lastAt >= cfg.minIntervalMin * 60_000) {

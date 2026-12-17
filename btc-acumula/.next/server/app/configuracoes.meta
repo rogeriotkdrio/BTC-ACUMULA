@@ -1,0 +1,34 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/configuracoes/layout,_N_T_/configuracoes/page,_N_T_/configuracoes"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/configuracoes/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 160,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/3cff13bab0975a80f3d1214f3bc4615adb1fe4def3349eb2687257ac38112261/$/configuracoes",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/configuracoes/page"
+    },
+    "isFallback": false
+  }
+}

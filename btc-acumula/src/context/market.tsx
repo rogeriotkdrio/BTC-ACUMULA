@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { analyze, emptyResult, type AnalysisResult } from "@/lib/engine/engine";
 import { cachedKlines, fetchTicker24h } from "@/lib/market/binance";
+import { cachedFng } from "@/lib/market/fng";
 import { to4h, toDaily, toWeekly } from "@/lib/market/aggregate";
 import { deliver, emptyNotifState, planNotifications, type NotifState } from "@/lib/notifications";
 import { kvGet, kvSet } from "@/lib/storage";
@@ -50,6 +51,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [ticker, setTicker] = useState<TickerInfo | null>(null);
   const [candles, setCandles] = useState(none);
   const [dBrl, setDBrl] = useState<Candle[]>([]);
+  const fngRef = useRef<number | null>(null);
   const [analysis, setAnalysis] = useState<AnalysisResult>(() => emptyResult("Aguardando dados de mercado da Binance."));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -65,7 +67,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const applyCandles = useCallback((h1: Candle[], h4: Candle[], d: Candle[]) => {
     const w = toWeekly(d); // semanas fechadas (agregação descarta semana incompleta)
     setCandles({ h1, h4, d, w });
-    setAnalysis(analyze({ h1, h4, d, w }));
+    setAnalysis(analyze({ h1, h4, d, w }, Date.now(), fngRef.current));
   }, []);
 
   const refresh = useCallback(
@@ -118,6 +120,11 @@ export function MarketProvider({ children }: { children: ReactNode }) {
           setError((e) => e ?? (r?.reason instanceof Error ? r.reason.message : "Falha ao obter candles."));
         }
         if (kb.status === "fulfilled") setDBrl(kb.value.data);
+        // Medo & Ganância REAL (alternative.me, sem credenciais) — contexto do motor
+        if (!demo) {
+          const fg = await cachedFng(force);
+          if (fg) fngRef.current = fg.value;
+        }
       } finally {
         busy.current = false;
         setRefreshing(false);

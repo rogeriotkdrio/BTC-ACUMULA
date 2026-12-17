@@ -1,0 +1,1667 @@
+{
+  "dca": {
+    "DEV": {
+      "final_brl": 273127.47,
+      "final_btc": 16.51,
+      "max_dd": -74.7,
+      "ret_pct": 54.31,
+      "n_buy": 59,
+      "n_sell": 0
+    },
+    "OOS": {
+      "final_brl": 130711.67,
+      "final_btc": 2.83,
+      "max_dd": -56.39,
+      "ret_pct": -9.23,
+      "n_buy": 48,
+      "n_sell": 0
+    },
+    "FULL": {
+      "final_brl": 892654.15,
+      "final_btc": 19.34,
+      "max_dd": -74.7,
+      "ret_pct": 178.09,
+      "n_buy": 107,
+      "n_sell": 0
+    }
+  },
+  "para_grid": [
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 13.76,
+        "OOS": 2.767,
+        "FULL": 18.046
+      },
+      "brl": {
+        "DEV": 266838,
+        "OOS": 128653,
+        "FULL": 833897
+      },
+      "dd": {
+        "DEV": -70.4,
+        "OOS": -53.3,
+        "FULL": -70.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.334,
+        "OOS": 2.761,
+        "FULL": 18.585
+      },
+      "brl": {
+        "DEV": 277113,
+        "OOS": 128374,
+        "FULL": 858606
+      },
+      "dd": {
+        "DEV": -70.6,
+        "OOS": -53.4,
+        "FULL": -70.6
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.771,
+        "OOS": 2.761,
+        "FULL": 19.045
+      },
+      "brl": {
+        "DEV": 285080,
+        "OOS": 128374,
+        "FULL": 879864
+      },
+      "dd": {
+        "DEV": -70.7,
+        "OOS": -53.4,
+        "FULL": -70.7
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.201,
+        "OOS": 2.761,
+        "FULL": 18.438
+      },
+      "brl": {
+        "DEV": 274530,
+        "OOS": 128374,
+        "FULL": 851815
+      },
+      "dd": {
+        "DEV": -70.6,
+        "OOS": -53.4,
+        "FULL": -70.6
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 13.598,
+        "OOS": 2.757,
+        "FULL": 18.14
+      },
+      "brl": {
+        "DEV": 273436,
+        "OOS": 128192,
+        "FULL": 838312
+      },
+      "dd": {
+        "DEV": -68.9,
+        "OOS": -53.2,
+        "FULL": -68.9
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.472,
+        "OOS": 2.748,
+        "FULL": 18.983
+      },
+      "brl": {
+        "DEV": 289789,
+        "OOS": 127779,
+        "FULL": 876977
+      },
+      "dd": {
+        "DEV": -69.2,
+        "OOS": -53.3,
+        "FULL": -69.2
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 15.132,
+        "OOS": 2.748,
+        "FULL": 19.691
+      },
+      "brl": {
+        "DEV": 302291,
+        "OOS": 127779,
+        "FULL": 909663
+      },
+      "dd": {
+        "DEV": -69.3,
+        "OOS": -53.3,
+        "FULL": -69.3
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.273,
+        "OOS": 2.748,
+        "FULL": 18.758
+      },
+      "brl": {
+        "DEV": 285766,
+        "OOS": 127779,
+        "FULL": 866595
+      },
+      "dd": {
+        "DEV": -69.2,
+        "OOS": -53.3,
+        "FULL": -69.2
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.42,
+        "OOS": 2.746,
+        "FULL": 18.191
+      },
+      "brl": {
+        "DEV": 279367,
+        "OOS": 127718,
+        "FULL": 840737
+      },
+      "dd": {
+        "DEV": -67.5,
+        "OOS": -53.1,
+        "FULL": -67.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 14.604,
+        "OOS": 2.735,
+        "FULL": 19.359
+      },
+      "brl": {
+        "DEV": 302432,
+        "OOS": 127172,
+        "FULL": 894371
+      },
+      "dd": {
+        "DEV": -67.8,
+        "OOS": -53.3,
+        "FULL": -67.8
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 15.488,
+        "OOS": 2.735,
+        "FULL": 20.325
+      },
+      "brl": {
+        "DEV": 319827,
+        "OOS": 127172,
+        "FULL": 938946
+      },
+      "dd": {
+        "DEV": -68.0,
+        "OOS": -53.3,
+        "FULL": -68.0
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 22,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.338,
+        "OOS": 2.735,
+        "FULL": 19.054
+      },
+      "brl": {
+        "DEV": 296872,
+        "OOS": 127172,
+        "FULL": 880288
+      },
+      "dd": {
+        "DEV": -67.8,
+        "OOS": -53.3,
+        "FULL": -67.8
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 13.982,
+        "OOS": 2.767,
+        "FULL": 18.313
+      },
+      "brl": {
+        "DEV": 271598,
+        "OOS": 128653,
+        "FULL": 846220
+      },
+      "dd": {
+        "DEV": -70.4,
+        "OOS": -53.3,
+        "FULL": -70.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.565,
+        "OOS": 2.761,
+        "FULL": 18.863
+      },
+      "brl": {
+        "DEV": 282097,
+        "OOS": 128374,
+        "FULL": 871463
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.4,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.263,
+        "OOS": 2.761,
+        "FULL": 18.536
+      },
+      "brl": {
+        "DEV": 276392,
+        "OOS": 128374,
+        "FULL": 856350
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.4,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.263,
+        "OOS": 2.761,
+        "FULL": 18.536
+      },
+      "brl": {
+        "DEV": 276392,
+        "OOS": 128374,
+        "FULL": 856350
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.4,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 13.917,
+        "OOS": 2.757,
+        "FULL": 18.53
+      },
+      "brl": {
+        "DEV": 280503,
+        "OOS": 128192,
+        "FULL": 856326
+      },
+      "dd": {
+        "DEV": -68.9,
+        "OOS": -53.2,
+        "FULL": -68.9
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.822,
+        "OOS": 2.748,
+        "FULL": 19.407
+      },
+      "brl": {
+        "DEV": 297509,
+        "OOS": 127779,
+        "FULL": 896563
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.3,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 14.365,
+        "OOS": 2.748,
+        "FULL": 18.903
+      },
+      "brl": {
+        "DEV": 288559,
+        "OOS": 127779,
+        "FULL": 873317
+      },
+      "dd": {
+        "DEV": -69.0,
+        "OOS": -53.3,
+        "FULL": -69.0
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.365,
+        "OOS": 2.748,
+        "FULL": 18.903
+      },
+      "brl": {
+        "DEV": 288559,
+        "OOS": 127779,
+        "FULL": 873317
+      },
+      "dd": {
+        "DEV": -69.0,
+        "OOS": -53.3,
+        "FULL": -69.0
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.828,
+        "OOS": 2.746,
+        "FULL": 18.696
+      },
+      "brl": {
+        "DEV": 288654,
+        "OOS": 127718,
+        "FULL": 864049
+      },
+      "dd": {
+        "DEV": -67.4,
+        "OOS": -53.1,
+        "FULL": -67.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 15.074,
+        "OOS": 2.735,
+        "FULL": 19.933
+      },
+      "brl": {
+        "DEV": 313044,
+        "OOS": 127172,
+        "FULL": 920848
+      },
+      "dd": {
+        "DEV": -67.7,
+        "OOS": -53.3,
+        "FULL": -67.7
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 14.46,
+        "OOS": 2.735,
+        "FULL": 19.246
+      },
+      "brl": {
+        "DEV": 300594,
+        "OOS": 127172,
+        "FULL": 889138
+      },
+      "dd": {
+        "DEV": -67.6,
+        "OOS": -53.3,
+        "FULL": -67.6
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 22,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.46,
+        "OOS": 2.735,
+        "FULL": 19.246
+      },
+      "brl": {
+        "DEV": 300594,
+        "OOS": 127172,
+        "FULL": 889138
+      },
+      "dd": {
+        "DEV": -67.6,
+        "OOS": -53.3,
+        "FULL": -67.6
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 13.889,
+        "OOS": 2.797,
+        "FULL": 18.669
+      },
+      "brl": {
+        "DEV": 269900,
+        "OOS": 130048,
+        "FULL": 862635
+      },
+      "dd": {
+        "DEV": -70.3,
+        "OOS": -53.5,
+        "FULL": -70.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.468,
+        "OOS": 2.791,
+        "FULL": 19.23
+      },
+      "brl": {
+        "DEV": 280318,
+        "OOS": 129764,
+        "FULL": 888358
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.6,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.91,
+        "OOS": 2.791,
+        "FULL": 19.709
+      },
+      "brl": {
+        "DEV": 288392,
+        "OOS": 129764,
+        "FULL": 910480
+      },
+      "dd": {
+        "DEV": -70.6,
+        "OOS": -53.6,
+        "FULL": -70.6
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.335,
+        "OOS": 2.791,
+        "FULL": 19.077
+      },
+      "brl": {
+        "DEV": 277703,
+        "OOS": 129764,
+        "FULL": 881299
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.6,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 13.785,
+        "OOS": 2.803,
+        "FULL": 19.089
+      },
+      "brl": {
+        "DEV": 277984,
+        "OOS": 130306,
+        "FULL": 882119
+      },
+      "dd": {
+        "DEV": -68.8,
+        "OOS": -53.5,
+        "FULL": -68.8
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.673,
+        "OOS": 2.794,
+        "FULL": 19.984
+      },
+      "brl": {
+        "DEV": 294665,
+        "OOS": 129880,
+        "FULL": 923182
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.6,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 15.343,
+        "OOS": 2.794,
+        "FULL": 20.736
+      },
+      "brl": {
+        "DEV": 307411,
+        "OOS": 129880,
+        "FULL": 957876
+      },
+      "dd": {
+        "DEV": -69.2,
+        "OOS": -53.6,
+        "FULL": -69.2
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.471,
+        "OOS": 2.794,
+        "FULL": 19.746
+      },
+      "brl": {
+        "DEV": 290570,
+        "OOS": 129880,
+        "FULL": 912180
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.6,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.662,
+        "OOS": 2.808,
+        "FULL": 19.474
+      },
+      "brl": {
+        "DEV": 285357,
+        "OOS": 130564,
+        "FULL": 899972
+      },
+      "dd": {
+        "DEV": -67.3,
+        "OOS": -53.4,
+        "FULL": -67.3
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 14.871,
+        "OOS": 2.796,
+        "FULL": 20.74
+      },
+      "brl": {
+        "DEV": 309015,
+        "OOS": 129997,
+        "FULL": 958077
+      },
+      "dd": {
+        "DEV": -67.7,
+        "OOS": -53.6,
+        "FULL": -67.7
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 15.773,
+        "OOS": 2.796,
+        "FULL": 21.786
+      },
+      "brl": {
+        "DEV": 326848,
+        "OOS": 129997,
+        "FULL": 1006336
+      },
+      "dd": {
+        "DEV": -67.8,
+        "OOS": -53.6,
+        "FULL": -67.8
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.599,
+        "OOS": 2.796,
+        "FULL": 20.41
+      },
+      "brl": {
+        "DEV": 303327,
+        "OOS": 129997,
+        "FULL": 942859
+      },
+      "dd": {
+        "DEV": -67.6,
+        "OOS": -53.6,
+        "FULL": -67.6
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 14.052,
+        "OOS": 2.797,
+        "FULL": 18.846
+      },
+      "brl": {
+        "DEV": 272881,
+        "OOS": 130048,
+        "FULL": 870832
+      },
+      "dd": {
+        "DEV": -70.4,
+        "OOS": -53.5,
+        "FULL": -70.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.639,
+        "OOS": 2.791,
+        "FULL": 19.415
+      },
+      "brl": {
+        "DEV": 283442,
+        "OOS": 129764,
+        "FULL": 896917
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.6,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.335,
+        "OOS": 2.791,
+        "FULL": 19.077
+      },
+      "brl": {
+        "DEV": 277703,
+        "OOS": 129764,
+        "FULL": 881299
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.6,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.335,
+        "OOS": 2.791,
+        "FULL": 19.077
+      },
+      "brl": {
+        "DEV": 277703,
+        "OOS": 129764,
+        "FULL": 881299
+      },
+      "dd": {
+        "DEV": -70.5,
+        "OOS": -53.6,
+        "FULL": -70.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 14.02,
+        "OOS": 2.803,
+        "FULL": 19.354
+      },
+      "brl": {
+        "DEV": 282445,
+        "OOS": 130306,
+        "FULL": 894326
+      },
+      "dd": {
+        "DEV": -68.9,
+        "OOS": -53.5,
+        "FULL": -68.9
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.932,
+        "OOS": 2.794,
+        "FULL": 20.275
+      },
+      "brl": {
+        "DEV": 299596,
+        "OOS": 129880,
+        "FULL": 936606
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.6,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 14.471,
+        "OOS": 2.794,
+        "FULL": 19.746
+      },
+      "brl": {
+        "DEV": 290570,
+        "OOS": 129880,
+        "FULL": 912180
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.6,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.471,
+        "OOS": 2.794,
+        "FULL": 19.746
+      },
+      "brl": {
+        "DEV": 290570,
+        "OOS": 129880,
+        "FULL": 912180
+      },
+      "dd": {
+        "DEV": -69.1,
+        "OOS": -53.6,
+        "FULL": -69.1
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.96,
+        "OOS": 2.808,
+        "FULL": 19.822
+      },
+      "brl": {
+        "DEV": 291254,
+        "OOS": 130564,
+        "FULL": 916046
+      },
+      "dd": {
+        "DEV": -67.4,
+        "OOS": -53.4,
+        "FULL": -67.4
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 15.22,
+        "OOS": 2.796,
+        "FULL": 21.145
+      },
+      "brl": {
+        "DEV": 315915,
+        "OOS": 129997,
+        "FULL": 976750
+      },
+      "dd": {
+        "DEV": -67.7,
+        "OOS": -53.6,
+        "FULL": -67.7
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 14.599,
+        "OOS": 2.796,
+        "FULL": 20.41
+      },
+      "brl": {
+        "DEV": 303327,
+        "OOS": 129997,
+        "FULL": 942859
+      },
+      "dd": {
+        "DEV": -67.6,
+        "OOS": -53.6,
+        "FULL": -67.6
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 26,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.599,
+        "OOS": 2.796,
+        "FULL": 20.41
+      },
+      "brl": {
+        "DEV": 303327,
+        "OOS": 129997,
+        "FULL": 942859
+      },
+      "dd": {
+        "DEV": -67.6,
+        "OOS": -53.6,
+        "FULL": -67.6
+      },
+      "beats_dca_btc_full": true
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 13.694,
+        "OOS": 2.791,
+        "FULL": 17.465
+      },
+      "brl": {
+        "DEV": 246347,
+        "OOS": 129764,
+        "FULL": 806928
+      },
+      "dd": {
+        "DEV": -73.2,
+        "OOS": -53.6,
+        "FULL": -73.2
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.264,
+        "OOS": 2.791,
+        "FULL": 18.034
+      },
+      "brl": {
+        "DEV": 255694,
+        "OOS": 129764,
+        "FULL": 833171
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.7,
+        "OOS": 2.791,
+        "FULL": 18.474
+      },
+      "brl": {
+        "DEV": 262968,
+        "OOS": 129764,
+        "FULL": 853504
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.133,
+        "OOS": 2.791,
+        "FULL": 17.891
+      },
+      "brl": {
+        "DEV": 253294,
+        "OOS": 129764,
+        "FULL": 826593
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 13.497,
+        "OOS": 2.794,
+        "FULL": 17.307
+      },
+      "brl": {
+        "DEV": 243231,
+        "OOS": 129880,
+        "FULL": 799653
+      },
+      "dd": {
+        "DEV": -73.1,
+        "OOS": -53.6,
+        "FULL": -73.1
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.365,
+        "OOS": 2.794,
+        "FULL": 18.175
+      },
+      "brl": {
+        "DEV": 257470,
+        "OOS": 129880,
+        "FULL": 839706
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 15.02,
+        "OOS": 2.794,
+        "FULL": 18.839
+      },
+      "brl": {
+        "DEV": 268412,
+        "OOS": 129880,
+        "FULL": 870355
+      },
+      "dd": {
+        "DEV": -73.5,
+        "OOS": -53.6,
+        "FULL": -73.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.167,
+        "OOS": 2.794,
+        "FULL": 17.96
+      },
+      "brl": {
+        "DEV": 253860,
+        "OOS": 129880,
+        "FULL": 829791
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.285,
+        "OOS": 2.796,
+        "FULL": 17.132
+      },
+      "brl": {
+        "DEV": 239844,
+        "OOS": 129997,
+        "FULL": 791583
+      },
+      "dd": {
+        "DEV": -73.0,
+        "OOS": -53.6,
+        "FULL": -73.0
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 14.457,
+        "OOS": 2.796,
+        "FULL": 18.309
+      },
+      "brl": {
+        "DEV": 259109,
+        "OOS": 129997,
+        "FULL": 845874
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 15.332,
+        "OOS": 2.796,
+        "FULL": 19.198
+      },
+      "brl": {
+        "DEV": 273728,
+        "OOS": 129997,
+        "FULL": 886913
+      },
+      "dd": {
+        "DEV": -73.5,
+        "OOS": -53.6,
+        "FULL": -73.5
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 72,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.192,
+        "OOS": 2.796,
+        "FULL": 18.021
+      },
+      "brl": {
+        "DEV": 254286,
+        "OOS": 129997,
+        "FULL": 832598
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 200,
+      "btc": {
+        "DEV": 13.855,
+        "OOS": 2.791,
+        "FULL": 17.628
+      },
+      "brl": {
+        "DEV": 249033,
+        "OOS": 129764,
+        "FULL": 814435
+      },
+      "dd": {
+        "DEV": -73.2,
+        "OOS": -53.6,
+        "FULL": -73.2
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 250,
+      "btc": {
+        "DEV": 14.433,
+        "OOS": 2.791,
+        "FULL": 18.204
+      },
+      "brl": {
+        "DEV": 258508,
+        "OOS": 129764,
+        "FULL": 841038
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 300,
+      "btc": {
+        "DEV": 14.133,
+        "OOS": 2.791,
+        "FULL": 17.891
+      },
+      "brl": {
+        "DEV": 253294,
+        "OOS": 129764,
+        "FULL": 826593
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.1,
+      "age": 350,
+      "btc": {
+        "DEV": 14.133,
+        "OOS": 2.791,
+        "FULL": 17.891
+      },
+      "brl": {
+        "DEV": 253294,
+        "OOS": 129764,
+        "FULL": 826593
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 200,
+      "btc": {
+        "DEV": 13.726,
+        "OOS": 2.794,
+        "FULL": 17.54
+      },
+      "brl": {
+        "DEV": 247060,
+        "OOS": 129880,
+        "FULL": 810379
+      },
+      "dd": {
+        "DEV": -73.2,
+        "OOS": -53.6,
+        "FULL": -73.2
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 250,
+      "btc": {
+        "DEV": 14.618,
+        "OOS": 2.794,
+        "FULL": 18.432
+      },
+      "brl": {
+        "DEV": 261704,
+        "OOS": 129880,
+        "FULL": 851565
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 300,
+      "btc": {
+        "DEV": 14.167,
+        "OOS": 2.794,
+        "FULL": 17.96
+      },
+      "brl": {
+        "DEV": 253860,
+        "OOS": 129880,
+        "FULL": 829791
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.15,
+      "age": 350,
+      "btc": {
+        "DEV": 14.167,
+        "OOS": 2.794,
+        "FULL": 17.96
+      },
+      "brl": {
+        "DEV": 253860,
+        "OOS": 129880,
+        "FULL": 829791
+      },
+      "dd": {
+        "DEV": -73.3,
+        "OOS": -53.6,
+        "FULL": -73.3
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 200,
+      "btc": {
+        "DEV": 13.574,
+        "OOS": 2.796,
+        "FULL": 17.426
+      },
+      "brl": {
+        "DEV": 244678,
+        "OOS": 129997,
+        "FULL": 805155
+      },
+      "dd": {
+        "DEV": -73.1,
+        "OOS": -53.6,
+        "FULL": -73.1
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 250,
+      "btc": {
+        "DEV": 14.796,
+        "OOS": 2.796,
+        "FULL": 18.653
+      },
+      "brl": {
+        "DEV": 264765,
+        "OOS": 129997,
+        "FULL": 861753
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 300,
+      "btc": {
+        "DEV": 14.192,
+        "OOS": 2.796,
+        "FULL": 18.021
+      },
+      "brl": {
+        "DEV": 254286,
+        "OOS": 129997,
+        "FULL": 832598
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    },
+    {
+      "dist": 30,
+      "rsi": 76,
+      "frac": 0.2,
+      "age": 350,
+      "btc": {
+        "DEV": 14.192,
+        "OOS": 2.796,
+        "FULL": 18.021
+      },
+      "brl": {
+        "DEV": 254286,
+        "OOS": 129997,
+        "FULL": 832598
+      },
+      "dd": {
+        "DEV": -73.4,
+        "OOS": -53.6,
+        "FULL": -73.4
+      },
+      "beats_dca_btc_full": false
+    }
+  ],
+  "chosen": {
+    "name": "ACUMULA-1",
+    "params": {
+      "para_dist": 26,
+      "para_rsi": 74,
+      "para_frac": 0.15,
+      "para_age": 250,
+      "para_cd": 45,
+      "dip_rsi": 30,
+      "dip_frac": 0.5,
+      "struct": "advisory"
+    },
+    "note": "ver relat\u00f3rio",
+    "DEV": {
+      "final_brl": 294664.68,
+      "final_btc": 14.67,
+      "max_dd": -69.08,
+      "ret_pct": -15.83,
+      "n_buy": 84,
+      "n_sell": 4,
+      "tags": {
+        "aporte": 59,
+        "dip": 25,
+        "para": 4
+      }
+    },
+    "OOS": {
+      "final_brl": 129880.38,
+      "final_btc": 2.79,
+      "max_dd": -53.6,
+      "ret_pct": -15.67,
+      "n_buy": 70,
+      "n_sell": 1,
+      "tags": {
+        "aporte": 48,
+        "dip": 22,
+        "para": 1
+      }
+    },
+    "FULL": {
+      "final_brl": 923182.42,
+      "final_btc": 19.98,
+      "max_dd": -69.08,
+      "ret_pct": 29.0,
+      "n_buy": 155,
+      "n_sell": 5,
+      "tags": {
+        "aporte": 107,
+        "dip": 48,
+        "para": 5
+      }
+    }
+  }
+}

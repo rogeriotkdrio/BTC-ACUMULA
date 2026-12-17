@@ -1,40 +1,70 @@
-# Arquitetura e motor de inteligência
+# Arquitetura e motor de inteligência — v4.0 (ACUMULA-1)
+
+> **Mudança de geração (dez/2026):** o motor de scores 40/40/20 portado do Pine "BTC EXTREME BUY SELL
+> SCORE v3.3" foi **aposentado** após auditoria + comitê de 8 agentes + backtest walk-forward com dados
+> reais da Binance 2018-2026 (`research/RELATORIO_FINAL.md`). Motivo principal: o score SELL recompensava
+> preço alto e momentum forte — vendia em correções de 20-30% dentro de bull (o problema nº 1 do usuário)
+> e não tinha evidência estatística de vantagem. A decisão agora é **diária, dicotômica e baseada em
+> evidência**, com o mesmo núcleo validado no backtest (research/policy.py).
 
 ## Princípios de integridade
 - Preço, saldo e resultado **nunca são inventados**. Sem dados → "ANÁLISE INDISPONÍVEL — AGUARDANDO DADOS".
-- Cotação em cache é sempre rotulada **DESATUALIZADO** (faixa amarela + selo no card). Considera-se desatualizado após `max(3 × intervalo, 90 s)` ou quando vem do cache.
-- Dados de demonstração só existem no **Modo demonstração** (faixa laranja permanente, valores marcados "SIMULADO").
-- Banco local nunca é apagado em upgrades (`onupgradeneeded` só cria stores ausentes). "Limpar dados" exige confirmação.
+- Somente **candles fechados** entram em qualquer cálculo (`closedOnly`); o candle em formação é descartado.
+- Cotação em cache é sempre rotulada **DESATUALIZADO** (faixa amarela + selo no card).
+- Dados de demonstração só existem no **Modo demonstração** (faixa laranja permanente, valores "SIMULADO").
+- Nenhuma credencial, nenhum pedido de TradingView/ordem/saque. O app é informativo: **nunca executa ordens**.
+- Banco local nunca é apagado em upgrades (`onupgradeneeded` só cria stores ausentes).
 
-## Dados Binance (somente públicos)
-`GET /api/v3/ticker/price` (validação), `GET /api/v3/ticker/24hr` (preço + variação 24 h), `GET /api/v3/klines` (1h, 4h, 1d, 1w).
-BTCUSDT é a referência técnica; BTCBRL é usado diretamente para patrimônio em reais (e a taxa USD/BRL é BTCBRL ÷ BTCUSDT).
-Falha → último dado válido do cache (marcado) · limite: requisições idênticas em < 4 s reutilizam a resposta · fallback de host `data-api.binance.vision`.
+## Fontes de dados (públicas, sem chave)
+- Binance Spot (`api.binance.com`, fallback `data-api.binance.vision`): `ticker/24hr`, `klines` (1h, 4h, 1d, 1w).
+  BTCUSDT é a referência técnica; BTCBRL direto para patrimônio em reais.
+- **Medo & Ganância real** (alternative.me, `limit=1`, cache 1 h, sem credencial) — contexto/modulador.
+  Fallback automático: índice local derivado só de dados Binance (`engine/fng.ts`), claramente rotulado proxy.
+- Falha de rede → último dado válido do cache, sempre marcado.
+
+## Estratégia ACUMULA-1 (`engine/strategy.ts` — decisão diária)
+Estado default = **MANTER + aporte programado** (DCA). Regras emitidas somente no fechamento diário:
+
+| Sinal | Condições obrigatórias (todas) | Ação sugerida |
+|---|---|---|
+| **JANELA DE ACUMULAÇÃO (BUY)** | Regime BULL/TRANS · RSI diário < 30 · sem exaustão ativa | Aporte do mês + até 50% da reserva de oportunidade |
+| **SELL PARCIAL (exaustão parabólica)** | Regime BULL · idade do ciclo > 250 d pós-halving · preço > EMA50 +26% · RSI > 74 | Realizar **15%**, caixa volta à reserva; reavaliar recompra em dip |
+| **ALERTA ESTRUTURAL (ex-SELL TOPO)** | Idade > 300 d · drawdown 365d < −20% · regime ≠ BULL | **Advisory** — nunca venda total: parcelas pequenas; reentrada quando o regime voltar a BULL acima da EMA200 ou RSI < 45 |
+| **MANTER** | qualquer outro estado | Seguir plano; nenhum timing testado superou o DCA de forma robusta |
+
+Evidência resumida (detalhes no relatório):
+- RSI < 30 com regime intacto é o gatilho de compra com melhor estatística (mediana 180d +97,7% vs +35,2% de dias quaisquer, n=48). F&G baixo **isolado** não tem vantagem — entra só como contexto.
+- SELL PARCIAL disparou 5× entre 2018-2026; em 5/5 o preço caiu nos 90d seguintes (MAE mediano −20%).
+- Seguida com disciplina, a estratégia acumulou **+3,3% BTC / +3,4% R$ vs DCA puro** no período 2018-2026,
+  com drawdown máximo **5,6 p.p. menor** (−69,1% vs −74,7%). No out-of-sample 2023-2026 o retorno é
+  praticamente igual ao DCA (−1,3% BTC) com drawdown melhor (−53,6% vs −56,4%).
+- A razão PI-cycle (SMA111 / 2×SMA350) é **contexto**: acertou os topos de 2017 e 2021-04 mas falhou em
+  2021-11, 2025-10 e 2026-09 — nunca é gatilho de venda.
 
 ## Multi-timeframe sem lookahead
-`1D = contexto (40%)`, `4H = confirmação (40%)`, `1H = gatilho (20%)`. Para cada candle 1H fechado `t`, usa-se o último 4H/1D com `closeTime ≤ closeTime(t)`.
-Candles em formação são descartados (`closedOnly`). Pivôs/divergências só aparecem em `pivô + 5` candles (confirmação). Testes verificam que os valores em `t` não mudam quando candles futuros chegam.
+A **decisão é no gráfico diário fechado** (o timeframe validado no backtest). 4H/1H/semanal permanecem
+como contexto de leitura humana (gráficos/indicadores) e são alinhados por `closeTime` sem olhar o futuro.
+Pivôs/divergências só aparecem em `pivô + 5` candles. Testes verificam que a avaliação em `t` não muda
+quando candles futuros chegam.
 
 ## Regime (diário)
 BULL: preço > EMA200, EMA50 > EMA200, EMA200 subindo (20 candles). BEAR: o inverso. Caso contrário TRANSIÇÃO.
+Em BEAR o app não sugere compra de dip por impulso (evidência: RSI<30 em bear não tem vantagem estatística).
 
-## BUY — ⚠ status
-O Pine Script **BTC EXTREME BUY SELL SCORE v3.1 não foi fornecido**. `engine/buy.ts` implementa a **estrutura** descrita (RSI + Stochastic, divergências bullish regulares/ocultas,
-setup diário com memória de 5 candles, confirmação 4H, gatilho 1H, score 40/40/20, BUY 3 ≥ 60 e BUY 4 ≥ 75 com filtros, ciclo com trava e rearme por recuperação diária),
-mas **os pesos são provisórios e NÃO foram validados contra o TradingView**. Para a portagem fiel basta substituir `evaluateBuy`/camadas mantendo a interface. Nenhuma lógica foi "inventada em silêncio": esta limitação também aparece no app.
+## Máquinas de estado / cooldowns (diários)
+Um evento por tipo respeita cooldown próprio (BUY_DIP 7 d, SELL_PARCIAL 45 d, SELL_TOP 30 d) — sem repetição
+em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO`, `MONITORANDO`, `SEM OPORTUNIDADE`;
+`SELL PARCIAL SUGERIDO`, `EXAUSTÃO EM FORMAÇÃO`; `ALERTA ESTRUTURAL ATIVO`, `ESTRUTURA EM DETERIORAÇÃO`.
 
-## SELL — reconstruído
-Dois scores independentes, cada um com camadas diária/4H/1H e pesos internos em `engine/config.ts`.
-- **SELL PARCIAL** (≥ 65): exige enfraquecimento diário real (sem contar extensão), perda de estrutura 4H, 4H ≥ 40, 1H **sem Stochastic** ≥ 25 e correção ≥ 6% (10% em BULL, com contexto diário ≥ 40 e 4H ≥ 50).
-- **SELL TOPO** (≥ 80): exige estrutura 4H (topo mais baixo + fundo rompido), quebra de estrutura 1H, confluência de ≥ 3 evidências diárias (≥ 4 em BULL), regime ≠ BEAR, queda ≥ 12% da máxima de 60 d (18% em BULL) e, em BULL, divergência bearish regular + perda da EMA20.
-- RSI alto, preço acima da EMA50 ou perto da máxima anual **só pontuam junto de perda de força**.
-- Máquinas de estado **independentes**: confirmação em candles consecutivos (parcial 2, topo 3), intervalo mínimo (48 h / 14 d), desbloqueio por recuperação estrutural (4H acima da EMA50 + MACD + rompimento de topo + diário acima da EMA20) ou novo contexto (nova máxima).
-
-## Resultados dos testes de cenário (sintéticos, determinísticos)
-Execute `npx vitest run`. Os cenários (bull forte, correções em bull, lateral, transição, topo de ciclo, bear) verificam: nenhum SELL TOPO em bull forte/lateral/transição/bear, poucos SELL PARCIAL em bull forte,
-SELL TOPO só depois do topo no cenário de topo duplo, filtros obrigatórios em todo sinal emitido, intervalo mínimo entre sinais, ausência de lookahead.
-**Limitações conhecidas:** (1) são candles sintéticos, **não** um backtest com dados reais da Binance; (2) no cenário "correções em bull" o motor ainda emite 1 SELL TOPO numa correção de ~20% depois de +32% (indistinguível de um topo pelos critérios atuais) — documentado e limitado por teste (≤ 1);
-(3) o SELL TOPO tende a ser tardio por exigir confirmação estrutural.
+## Resultados dos testes (38 casos, `npx vitest run`)
+- Sem lookahead/repaint (avaliação idêntica com/sem candles futuros; candle em formação descartado).
+- Cooldowns respeitados; **todo evento emitido satisfaz todas as condições no candle de emissão**.
+- Dips de ~10% em bull (EMA200 intacta): **zero** SELL_TOP e zero SELL_PARCIAL (problema nº 1 do usuário).
+- Correções de ~16% que rompem EMA200 com ciclo > 300 d: alerta estrutural só então — igual ao comportamento
+  validado no ciclo real (2021-05, 2025-11, 2026-02).
+- RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
 
 ## Notificações
-`planNotifications` (puro): 1 por janela (padrão 6 h), nunca repete a mesma chave de evento, separa **alertas técnicos** de **avisos informativos**, respeita desativação. Entrega pela Notification API; no APK use `@capacitor/local-notifications` (pendente).
+`planNotifications` (pura): 1 por janela (padrão 6 h), nunca repete chave, separa **alertas técnicos** de
+**avisos informativos**, respeita desativação. Eventos novos: janela de acumulação, SELL PARCIAL sugerido,
+alerta estrutural ativo, mudança de regime.

@@ -1,0 +1,11 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/acumulacao/page": "app/acumulacao/page.js",
+  "/carteira/page": "app/carteira/page.js",
+  "/configuracoes/page": "app/configuracoes/page.js",
+  "/diagnostico/page": "app/diagnostico/page.js",
+  "/diario/page": "app/diario/page.js",
+  "/mercado/page": "app/mercado/page.js",
+  "/page": "app/page.js"
+}

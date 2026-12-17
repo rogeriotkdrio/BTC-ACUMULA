@@ -63,7 +63,7 @@ export default function SettingsPage() {
           label="Ativar notificações"
           sub="Sem repetição a cada atualização de preço."
         />
-        <Toggle checked={s.notifications.technical} onChange={(v) => setN({ technical: v })} label="Alertas técnicos" sub="BUY 3/4, SELL PARCIAL, SELL TOPO" />
+        <Toggle checked={s.notifications.technical} onChange={(v) => setN({ technical: v })} label="Alertas técnicos" sub="Dip de acumulação, SELL PARCIAL e alerta estrutural" />
         <Toggle checked={s.notifications.informative} onChange={(v) => setN({ informative: v })} label="Avisos informativos" sub="Mudança de regime, oportunidade de acumulação" />
         <Field label="Intervalo mínimo entre notificações (min)" inputMode="numeric" value={String(s.notifications.minIntervalMin)} onChange={(e) => setN({ minIntervalMin: num(e.target.value, 5, 1440, 360) })} />
         {permMsg && <p className="mt-2 text-xs text-down">{permMsg}</p>}
@@ -91,8 +91,8 @@ export default function SettingsPage() {
         {adv && (
           <div className="mt-3 space-y-3 text-xs text-muted">
             <p>Pesos e limiares ficam em <code>src/lib/engine/config.ts</code> (documentados). Valores atuais (somente leitura):</p>
-            <pre className="max-h-64 overflow-auto rounded-xl bg-card2 p-2 text-[10px] text-fg">{JSON.stringify({ tfWeights: ENGINE_CONFIG.tfWeights, buy: { buy3Score: ENGINE_CONFIG.buy.buy3Score, buy4Score: ENGINE_CONFIG.buy.buy4Score }, sellPartial: { threshold: ENGINE_CONFIG.sellPartial.threshold }, sellTop: { threshold: ENGINE_CONFIG.sellTop.threshold } }, null, 2)}</pre>
-            <p><b>Status:</b> a lógica BUY segue a estrutura do v3.1, porém o Pine Script original não foi fornecido; portanto NÃO está validada contra o TradingView.</p>
+            <pre className="max-h-64 overflow-auto rounded-xl bg-card2 p-2 text-[10px] text-fg">{JSON.stringify({ tfWeights: ENGINE_CONFIG.tfWeights, estrategia: "ACUMULA-1 v4.0 (decisão diária)", regras: { sellParcial: "BULL + ciclo > 250d + preço > EMA50 +26% + RSI > 74 → realizar 15%", alertaEstrutural: "ciclo > 300d + dd365 < −20% + regime ≠ BULL (advisory)", compra: "RSI < 30 com regime BULL/TRANS intacto" }, evidencia: "research/RELATORIO_FINAL.md (backtest 2018-2026, walk-forward)" }, null, 2)}</pre>
+            <p><b>Status:</b> ACUMULA-1 v4.0 — regras substituídas após comitê de 8 agentes + backtest walk-forward 2018-2026 (v3.3 Pine aposentado).</p>
           </div>
         )}
       </Card>

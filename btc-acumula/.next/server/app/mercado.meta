@@ -1,0 +1,34 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/mercado/layout,_N_T_/mercado/page,_N_T_/mercado"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/mercado/__PAGE__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 160,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/a95378aa866a6b30c249f3182c14ad79ed4c9d708a83cafddc6e064e0da005d9/$/mercado",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/mercado/page"
+    },
+    "isFallback": false
+  }
+}

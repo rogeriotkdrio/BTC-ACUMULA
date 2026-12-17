@@ -59,3 +59,20 @@ export const upperWickRatio = (c: Candle) => {
 export function closedOnly(candles: Candle[], now: number): Candle[] {
   return candles.filter((c) => c.closeTime <= now);
 }
+
+/** Contagem estilo barssince: nº de barras desde a última acima de 0 (usado na EMA50 semanal). */
+export function belowCountFromDist(dist: number[]): number[] {
+  const out: number[] = new Array(dist.length).fill(0);
+  let n = 0;
+  let init = false;
+  for (let i = 0; i < dist.length; i++) {
+    const v = dist[i];
+    if (!Number.isNaN(v)) {
+      if (v > 0) n = 0;
+      else n += 1;
+      init = true;
+    }
+    out[i] = init ? n : 0;
+  }
+  return out;
+}
