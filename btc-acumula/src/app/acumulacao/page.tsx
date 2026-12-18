@@ -238,8 +238,10 @@ function Opportunity() {
         </table>
       </div>
       <p className="mt-2 text-[10px] text-muted">
-        Medianas históricas (research/drawdown_study.py, 2010-2026) · analogias (research/analogs_study.py, EXP-9) · níveis calibrados no EXP-10
-        (mediana 180d monotônica). Análise informativa — NUNCA ordem de compra ou venda. Idade do ciclo e profundidade nunca são motivos de venda;
+        Grupos de comparação distintos: a tabela cobre TODOS os dias de cada faixa (ex.: MUITO PROFUNDA, 903 dias → +92,3% em 365d);
+        o veredito acima cita o SUBGRUPO com estabilização (EXCEPCIONAL: 876 dias com dd≤−60 e RSI↑/fechamento↑ → +123,2%) — por isso os
+        números diferem; amostras identificadas no painel. Medianas históricas (research/drawdown_study.py, 2010-2026) · analogias
+        (research/analogs_study.py, EXP-9) · níveis calibrados no EXP-10 (mediana 180d monotônica). Análise informativa — NUNCA ordem de compra ou venda. Idade do ciclo e profundidade nunca são motivos de venda;
         reforços sempre em tranches (mediana de −21% nos 90d seguintes).
       </p>
     </Card>

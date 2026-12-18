@@ -73,6 +73,10 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
 - `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
   em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- **Score único no painel técnico (EXP-15)**: base EXCEPCIONAL 90 ⇒ base+moduladores = 100 exatos;
+  camada BUY replica a aritmética oficial (soma dos fatores = score, testado); "Contexto · não
+  decide" nos 4H/1H; fatores favoráveis/cautela separados; grupos de comparação (+92,3% faixa ×
+  +123,2% subgrupo) identificados no card do Motor.
 - **Hierarquia regime × oportunidade (EXP-14)**: aba Regime = contexto de tendência; Motor =
   atratividade; dip raso em BEAR é o perigo real (10/10 históricos seguiram caindo) — profundidade
   decide, não regime; Inteligência de mercado com conclusão curta + indicadores + "Entenda o cenário".

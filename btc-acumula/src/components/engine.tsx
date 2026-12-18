@@ -55,7 +55,8 @@ export function IntelligenceCard({ a }: { a: AnalysisResult }) {
 }
 
 export function LayersPanel({ a }: { a: AnalysisResult }) {
-  const { layers, result } = layerStates(a);
+  const { layers, resBadge, resCaption } = layerStates(a);
+  const resTone: Tone = a.buyStatus.startsWith("OPORTUNIDADE") ? "green" : a.buyStatus === "CAUTELA — SEM COMPRA EXTRA" || a.partialStatus === "SELL PARCIAL SUGERIDO" || a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "red" : a.buyStatus === "AGUARDAR COMPRAS EXTRAS" ? "orange" : "gray";
   return (
     <div className="space-y-2">
       {layers.map((l) => (
@@ -68,9 +69,15 @@ export function LayersPanel({ a }: { a: AnalysisResult }) {
           </div>
         </div>
       ))}
-      <div className="flex items-center justify-between rounded-2xl border border-line px-3 py-2">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Resultado</span>
-        <span className="text-sm font-black">{result}</span>
+      <div className="rounded-2xl border border-line p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Decisão do motor</span>
+          <Badge tone={resTone}>{resBadge}</Badge>
+        </div>
+        <p className="mt-1.5 text-xs text-muted">{resCaption}</p>
+        <p className="mt-2 text-[10px] leading-snug text-muted">
+          A decisão usa o DIÁRIO (candle fechado). 4H e 1H são contexto de leitura e não alteram o motor.
+        </p>
       </div>
     </div>
   );
@@ -169,7 +176,7 @@ export function EngineDetails({ a }: { a: AnalysisResult }) {
         ))}
       </div>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-bold">Score {cur.score.toFixed(1)}</span>
+        <span className="text-sm font-bold">Score oficial: {cur.score.toFixed(0)}/100</span>
         <Badge tone={statusTone(tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus)}>{tab === "buy" ? a.buyStatus : tab === "partial" ? a.partialStatus : a.topStatus}</Badge>
       </div>
       <div className="grid grid-cols-2 gap-2 text-xs">
@@ -194,11 +201,36 @@ export function EngineDetails({ a }: { a: AnalysisResult }) {
           <div className="font-bold">{s.rsi.toFixed(1)}</div>
         </div>
       </div>
-      <LayerFactors title="Diário — decisão" layer={cur.layer} weight="100%" />
-      <div>
-        <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Condições obrigatórias</div>
-        <Checks checks={cur.checks} />
-      </div>
+      <LayerFactors title="Decomposição do score (a soma é o score oficial)" layer={cur.layer} weight="100%" />
+      {tab === "buy" ? (
+        <>
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Fatores favoráveis à acumulação</div>
+            {cur.checks.some((c) => c.ok) ? <Checks checks={cur.checks.filter((c) => c.ok)} /> : <p className="text-xs text-muted">Nenhum fator favorável ativo — momento de disciplina.</p>}
+          </div>
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Fatores de cautela</div>
+            {cur.checks.some((c) => !c.ok) ? <Checks checks={cur.checks.filter((c) => !c.ok)} /> : <p className="text-xs text-muted">Nenhum alerta relevante.</p>}
+          </div>
+        </>
+      ) : (
+        <>
+          <div>
+            <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Condições do setup (obrigatórias)</div>
+            {cur.checks.filter((c) => !c.label.includes("CONTEXTO") && !c.label.includes("não obrigatório")).some((c) => c.ok) || tab === "partial" ? (
+              <Checks checks={cur.checks.filter((c) => !c.label.includes("CONTEXTO") && !c.label.includes("não obrigatório"))} />
+            ) : (
+              <p className="text-xs text-muted">Nenhuma condição atendida.</p>
+            )}
+          </div>
+          {cur.checks.some((c) => c.label.includes("CONTEXTO") || c.label.includes("não obrigatório")) && (
+            <div>
+              <div className="mb-1 text-[11px] font-bold uppercase tracking-wider text-muted">Contexto (não pontua)</div>
+              <Checks checks={cur.checks.filter((c) => c.label.includes("CONTEXTO") || c.label.includes("não obrigatório"))} />
+            </div>
+          )}
+        </>
+      )}
       <p className="text-[11px] leading-relaxed text-muted">
         <span className="font-bold">Ação sugerida: </span>
         {cur.action}. Regras e evidência: research/RELATORIO_FINAL.md (backtest 2018-2026, sem lookahead, taxas inclusas).

@@ -483,6 +483,20 @@ investigação de topo, nunca "evitar compras"); gate do dip clássico documenta
 4 indicadores (365d/positivos/MDD180/amostras) + "Entenda o cenário" recolhível — sem mudança de
 cálculo/score/critério (guardas estáticas em testes; 104/104).
 
+## 18. Auditoria do painel técnico — score único, grupos identificados, apresentação (2026-12-19)
+
+Divergência 100,0 × 88/100: cabeçalho mostrava o score oficial (clamp de 103) e a camada de
+exibição somava 88 (alocação proporcional que zerava moduladores inativos sem redistribuir).
+Correção: base EXCEPCIONAL 90 (base+mods = 100 exatos, sem clamp) e camada que replica a
+aritmética oficial fator a fator (nível 90 · estabilização 5 · capitulação 3 · vol 2 · euforia
+−10) — a soma dos fatores É o score, testado em todos os cenários. Grupos de comparação
+esclarecidos no card do Motor: tabela = faixa completa (MUITO PROFUNDA: 903 dias, +92,3% 365d);
+veredito = subgrupo com estabilização (EXCEPCIONAL: 876 dias, +123,2%) — EXP-10 Parte B vs
+drawdown_study.py. Apresentação: "Condições obrigatórias" separado em Fatores favoráveis / Fatores
+de cautela (BUY) e Condições do setup + Contexto (PARCIAL/TOPO); papéis 1D/4H/1H relabelados
+("Contexto · não decide"); "Resultado" virou bloco visual (badge + legenda); "Score oficial: N/100".
+Mesma execução do motor em todas as superfícies (uma avaliação por render). Testes 106/106.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

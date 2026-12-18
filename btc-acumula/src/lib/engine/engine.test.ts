@@ -181,6 +181,18 @@ describe("coerência de scores — EXP-13 (missão continuidade 2026-12-19)", ()
     expect(ev.partial.layer.factors.every((f) => f.points === 0)).toBe(true);
   });
 
+  it("EXP-15: a decomposição da camada BUY soma EXATAMENTE o score oficial (fim do 100,0 × 88/100)", () => {
+    let checked = 0;
+    for (const n of Object.keys(SCENARIOS)) {
+      const ev = evaluateAt(get(n).ctx, get(n).ctx.d.close.length - 1)!;
+      const sum = ev.buy.layer.factors.reduce((a2, f) => a2 + f.points, 0);
+      expect(Math.round(sum)).toBe(ev.buy.score);
+      expect(ev.buy.layer.score).toBe(ev.buy.score);
+      checked++;
+    }
+    expect(checked).toBeGreaterThanOrEqual(2);
+  });
+
   it("REGRA 5: FONTE ÚNICA — Resumo e painel técnico leem o MESMO top.score (nenhum cálculo duplicado)", () => {
     // guarda estática: effScore (cálculo duplicado que causou 20 vs 100) é proibido em todo o src
     const files = ["src/components/engine.tsx", "src/lib/engine/engine.ts", "src/lib/engine/strategy.ts", "src/lib/engine/explore.ts"];
