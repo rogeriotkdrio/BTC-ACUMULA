@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { EngineDetails, LayersPanel } from "@/components/engine";
 import { PriceChart } from "@/components/PriceChart";
@@ -17,6 +18,15 @@ const IV: { v: Interval; l: string }[] = [
   { v: "1d", l: "1D" },
   { v: "1w", l: "1W" },
 ];
+
+const OPP_SHORT: Record<string, string> = {
+  EXCEPCIONAL: "Melhor zona estatística já mapeada pelo app (queda ≥60% da máxima ± estabilização) — historicamente as janelas de acumulação mais favoráveis do ciclo.",
+  FORTE: "Confluência favorável à acumulação (queda ≥50% da máxima), com pacing em tranches.",
+  BOA: "Janela favorável moderada (queda ≥40% com estabilização de preço).",
+  NORMAL: "Sem vantagem estatística para reforço — manter o aporte programado.",
+  AGUARDAR_EXTRA: "Mercado esticado ou eufórico: aporte integral segue, compras extras aguardam.",
+  ALERTA_RISCO: "Risco de estresse no curto prazo: DCA-base mantido, sem tranche extra (regra A).",
+};
 
 interface Ind {
   name: string;
@@ -56,6 +66,7 @@ export default function MarketPage() {
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState({ ema: true, vol: true, rsi: true });
   const [open, setOpen] = useState<string | null>(null);
+  const [hist, setHist] = useState(false);
   const [tech, setTech] = useState(false);
 
   useEffect(() => {
@@ -99,29 +110,83 @@ export default function MarketPage() {
         <Title>Regime de mercado</Title>
         {ev ? (
           <>
-            <Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "red" : "yellow"} className="text-sm">{ev.regime.label}</Badge>
-            <p className="mt-3 text-sm">
-              {ev.regime.regime === "BULL" && "Tendência de longo prazo positiva. Nesta fase o app evita sinais de venda só porque o RSI está alto ou o preço está esticado."}
-              {ev.regime.regime === "TRANSICAO" && "Tendência indefinida: o preço e as médias de longo prazo não concordam. Sinais de compra e de venda seguem seus filtros normais."}
-              {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa — CONTEXTO de risco, não impedimento de compra. Quedas continuam no curto prazo (mediana 180d +4,0% em BEAR vs +38,6% fora dele), mas regime e atratividade são dimensões diferentes: o que decide a acumulação é a PROFUNDIDADE e a estabilização, avaliadas no Motor de oportunidade abaixo. Evidência (EXP-14): dip RASO em bear (queda <40% da máxima) continuou caindo em 10/10 casos históricos (365d −29,5%); já dd PROFUNDO em BEAR é zona FORTE de acumulação (365d +58,8%, 74% positivos). O alerta estrutural não é recomendação de evitar compras: ele só investiga topo perto das máximas e está bloqueado em dd profundo."}
-            </p>
-            <p className="mt-2 text-sm">
-              {ev.strat.opp ? (
-                <>
-                  <b>Motor de oportunidade: {ev.strat.opp.label}</b> — existe uma oportunidade interessante de acumulação agora?
-                  {ev.strat.opp.level === "EXCEPCIONAL" || ev.strat.opp.level === "FORTE" || ev.strat.opp.level === "BOA" ? " Sim, com evidência histórica." : ev.strat.opp.level === "ALERTA_RISCO" ? " Cautela: contexto de risco, sem cancelar o DCA." : " Sem vantagem para reforço; DCA integral."}{" "}
-                  Análise completa, analogias históricas e reserva na página Acumulação.
-                </>
-              ) : (
-                "Motor de oportunidade indisponível neste candle — aguardando dados suficientes."
+            {/* DIMENSÃO 1 — REGIME: contexto de tendência (não decide compra) */}
+            <div className="rounded-2xl border border-line p-3">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "red" : "yellow"} className="text-sm">{ev.regime.label}</Badge>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted">1 · Contexto de tendência</span>
+              </div>
+              <p className="mt-2 text-sm">
+                {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa. Contexto de risco, não impedimento de acumulação — e também não justificativa automática para comprar."}
+                {ev.regime.regime === "BULL" && "Tendência de longo prazo positiva. Nesta fase o app evita sinais de venda só porque o RSI está alto ou o preço está esticado."}
+                {ev.regime.regime === "TRANSICAO" && "Tendência indefinida: o preço e as médias de longo prazo não concordam. Sinais de compra e de venda seguem seus filtros normais."}
+              </p>
+              <ul className="mt-2 space-y-0.5 text-xs text-muted">
+                {ev.regime.reasons.map((r) => (
+                  <li key={r}>• {r}</li>
+                ))}
+              </ul>
+            </div>
+
+            {/* DIMENSÃO 2 — EVIDÊNCIAS HISTÓRICAS: medianas de grupo, não previsão */}
+            <div className="mt-3">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Evidências históricas (medianas de grupo — não previsão)</div>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="rounded-2xl bg-card2 p-2.5 text-center">
+                  <div className="text-sm font-black">+4,0%</div>
+                  <div className="mt-0.5 text-[10px] leading-tight text-muted">BTC em BEAR · mediana 180d (n=1.541)</div>
+                </div>
+                <div className="rounded-2xl bg-card2 p-2.5 text-center">
+                  <div className="text-sm font-black">+38,6%</div>
+                  <div className="mt-0.5 text-[10px] leading-tight text-muted">Fora do BEAR · mediana 180d (n=3.743)</div>
+                </div>
+                <div className="rounded-2xl bg-card2 p-2.5 text-center">
+                  <div className="text-sm font-black text-up">+58,8% · 74%</div>
+                  <div className="mt-0.5 text-[10px] leading-tight text-muted">Queda ≥40% em BEAR · 365d e % positivos (n=86)</div>
+                </div>
+                <div className="rounded-2xl bg-card2 p-2.5 text-center">
+                  <div className="text-sm font-black text-down">0% positivos</div>
+                  <div className="mt-0.5 text-[10px] leading-tight text-muted">Dip raso em BEAR · 365d (n=6 — amostra pequena)</div>
+                </div>
+              </div>
+              <button onClick={() => setHist(!hist)} className="mt-2 flex items-center gap-1 text-xs font-bold text-gold">
+                {hist ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Análise histórica e critérios
+              </button>
+              {hist && (
+                <div className="mt-2 space-y-2 text-xs leading-relaxed text-muted">
+                  <p>Fonte: EXP-14 + EXP-16 (research/, dataset 2010-2026, candle diário fechado, sem lookahead). Medianas do GRUPO histórico — não são promessa para o próximo dia.</p>
+                  <p>Regime × retorno: a diferença entre BEAR (+4,0%) e fora dele (+38,6%) em 180d diminui fora da amostra (2018+: −2,7% vs +14,9%) — o regime informa risco de continuação, mas não é o principal discriminante de resultado.</p>
+                  <p>Dip raso em BEAR (RSI&lt;30 com queda &lt;40% da máxima): 10 dias, todos desde 2025 (um único episódio); 6 com horizonte de 365d completo — 0% positivos, mediana −29,5%. Amostra pequena e recente: evidência de RISCO, não certeza estatística. Por isso o dip clássico exige BULL/TRANSIÇÃO — nada é proibido por regime, e quedas profundas em BEAR seguem elegíveis pelo nível.</p>
+                  <p>Queda ≥40% em BEAR (RSI&lt;30): 86 observações espalhadas em 2014-2026 (66 fora da amostra: mediana +64,5%, 84,8% positivos) — zona historicamente favorável à acumulação.</p>
+                  <p>O que decide a acumulação (auditoria do código): nas zonas profundas, a PROFUNDIDADE é o gatilho do nível (queda ≥65% sozinha; ≥60% com estabilização; ≥50% = FORTE; 40-50% com estabilização = BOA), com capitulação aguda (RSI≤25 em queda ≥50%) como rota auxiliar; fora delas, extensão/euforia entram na classificação. A estabilização refina o score (+5), não é exigida em queda ≥50%.</p>
+                  <p>Alerta estrutural: investiga topo SOMENTE perto das máximas (queda &lt;25%); em queda ≥40% o motor o BLOQUEIA explicitamente (top.blocked, coberto por testes). Ele nunca é recomendação de evitar compras.</p>
+                  <p>Critério do regime (diário, candle fechado): BULL = preço &gt; EMA200, EMA50 &gt; EMA200 e EMA200 subindo (20 candles). BEAR = o inverso. Demais casos = TRANSIÇÃO.</p>
+                </div>
               )}
-            </p>
-            <ul className="mt-2 space-y-0.5 text-xs text-muted">
-              {ev.regime.reasons.map((r) => (
-                <li key={r}>• {r}</li>
-              ))}
-            </ul>
-            <p className="mt-2 text-[10px] text-muted">Critério (diário, candle fechado): BULL = preço &gt; EMA200, EMA50 &gt; EMA200 e EMA200 subindo (20 candles). BEAR = o inverso. Demais casos = TRANSIÇÃO.</p>
+            </div>
+
+            {/* DIMENSÕES 2 e 3 — MOTOR DE OPORTUNIDADE: atratividade + decisão operacional */}
+            <div className="mt-3 rounded-2xl border border-line p-3">
+              <div className="flex items-center justify-between gap-2">
+                {ev.strat.opp ? (
+                  <Badge tone={ev.strat.opp.level === "EXCEPCIONAL" || ev.strat.opp.level === "FORTE" || ev.strat.opp.level === "BOA" ? "green" : ev.strat.opp.level === "ALERTA_RISCO" ? "red" : "gray"} className="text-sm">{ev.strat.opp.label}</Badge>
+                ) : (
+                  <span className="text-xs text-muted">Motor indisponível neste candle</span>
+                )}
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted">2 · Atratividade · 3 · Decisão</span>
+              </div>
+              {ev.strat.opp && OPP_SHORT[ev.strat.opp.level] && (
+                <>
+                  <p className="mt-2 text-sm">{OPP_SHORT[ev.strat.opp.level]}</p>
+                  <div className="mt-2 rounded-2xl bg-card2 p-2.5">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Decisão operacional do motor</div>
+                    <div className="mt-0.5 text-xs">{ev.strat.buy.action}</div>
+                  </div>
+                  <Link href="/acumulacao" className="mt-2 inline-block text-xs font-bold text-gold">Análise completa na aba Acumulação →</Link>
+                </>
+              )}
+              {!ev.strat.opp && <p className="mt-2 text-xs text-muted">Aguardando dados suficientes — nada é inventado; o DCA-base não depende disso.</p>}
+            </div>
           </>
         ) : (
           <Empty>ANÁLISE INDISPONÍVEL — AGUARDANDO DADOS{a.reason ? `. ${a.reason}` : ""}</Empty>

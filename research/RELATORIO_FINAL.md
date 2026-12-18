@@ -497,6 +497,20 @@ de cautela (BUY) e Condições do setup + Contexto (PARCIAL/TOPO); papéis 1D/4H
 ("Contexto · não decide"); "Resultado" virou bloco visual (badge + legenda); "Score oficial: N/100".
 Mesma execução do motor em todas as superfícies (uma avaliação por render). Testes 106/106.
 
+## 19. Auditoria da seção Regime de mercado — EXP-16 (2026-12-19)
+
+EXP-16 (`research/exp16_regime_audit.py` · `results/exp16_regime_audit.json`): o "+38,6% fora do
+BEAR" estava CORRETO (f180 n=3.743, OOS +14,9) mas sem fonte registrada — agora documentado; BEAR
+f180 +4,0 (n=1.541, OOS −2,7): diferença diminui fora da amostra (declarado no app). Grupo raso
+(RSI<30 & BEAR & dd>−40): 10 dias TODOS de 2025-2026 (1 episódio), 6 com 365d completo (0% pos,
+−29,5%) — rotulado "amostra pequena: evidência de risco, não certeza". Profundo: n=86 completos
+(66 OOS +64,5%, 84,8% pos), 2014-2026. Verificações de código: topBlocked = !shallowOk &&
+dd≤−40 ✓; critérios do regime = os 3 citados ✓; "profundidade e estabilização" fiel porém
+incompleta → gatilhos exatos documentados no app. Apresentação: 3 blocos rotulados (Contexto /
+Evidências / Motor+Decisão), 4 tiles com n, recolhível "Análise histórica e critérios", decisão
+operacional = ev.strat.buy.action (fonte única), link Acumulação. String concatenada morta
+(layerStates.result) removida na origem. Sem alteração de cálculo/score/critério. 106/106.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

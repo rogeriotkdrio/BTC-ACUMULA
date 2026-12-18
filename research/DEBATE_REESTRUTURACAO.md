@@ -264,3 +264,38 @@ estado + legenda curta + nota de contexto. Cabeçalho agora exibe "Score oficial
 MESMA avaliação (`AnalysisResult.evaluation` — um único `analyze()` por render; `Evaluation`
 expondo os mesmos objetos `strat.buy/partial/top`) — sem estado duplicado nem cache divergente;
 status exibidos = status reais (buyStatus/partialStatus/topStatus do motor).
+
+---
+
+# CONTINUAÇÃO 5 — auditoria da seção Regime de mercado + EXP-16 (2026-12-19)
+
+**Usuário**: separar 3 dimensões (regime / atratividade / decisão); auditar 10/10, +58,8%/74%,
+tamanho de amostra, OOS, correspondência com o código (top.blocked) e a frase "profundidade e
+estabilização"; não tratar amostra pequena como certeza; corrigir "ResultadoOPORTUNIDADE…"
+concatenado.
+
+**Agente 4 — EXP-16 (`research/exp16_regime_audit.py`)**: (a) o "+38,6% fora do BEAR" tinha
+valor CORRETO mas sem fonte registrada — EXP-16 documenta: fora do BEAR f180 +38,6 (n=3.743,
+OOS +14,9); BEAR f180 +4,0 (n=1.541, OOS −2,7) — a diferença DIMINUI fora da amostra, agora
+declarado no app; (b) grupo raso: os 10 dias são TODOS de 2025-2026 (um único episódio) e só 6
+têm 365d completo (0% positivos, mediana −29,5%) — o app agora rotula "amostra pequena,
+evidência de RISCO, não certeza estatística"; (c) profundo: 86 observações completas (66 OOS:
++64,5%, 84,8% pos) espalhadas 2014-2026 — estatística robusta.
+
+**Agente 6 (código) — verificado**: `topBlocked = !shallowOk && ddAth <= −40` (estrategy.ts) —
+a afirmação do bloqueio em dd profundo corresponde EXATAMENTE ao código; critérios do regime
+(regime.ts) = exatamente preço×EMA200, EMA50×EMA200 e direção da EMA200; a frase "profundidade e
+estabilização" era fiel porém incompleta — o recolhível agora enumera os gatilhos exatos
+(≥65% sozinho · ≥60%+estabil · ≥50% FORTE · 40-50%+estabil BOA · capitulação como rota
+auxiliar · fora das zonas profundas, extensão/euforia) e que estabilização refina o score (+5),
+não exigida em queda ≥50%.
+
+**Agente 5 — apresentação**: seção refeita em 3 blocos rotulados (1 · Contexto de tendência /
+2 · Atratividade via evidências / 3 · Motor de oportunidade + Decisão operacional); 4 indicadores
+visuais com n de cada grupo; recolhível "Análise histórica e critérios" com metodologia, OOS e
+auditoria do código; decisão operacional = `ev.strat.buy.action` (texto OFICIAL do motor, sem
+duplicação); link para a aba Acumulação; BEAR = "não impedimento — e também não justificativa
+automática para comprar". String concatenada morta ("ResultadoOPORTUNIDADE… — ACUMULAR EM
+TRANCHES" em `layerStates.result`) REMOVIDA NA ORIGEM (campo eliminado; nenhum consumidor).
+Guardas estáticos atualizados (números com n, amostra pequena rotulada, string morta proibida).
+Testes 106/106 · tsc limpo · build OK. Zero alteração de cálculo/score/critério.
