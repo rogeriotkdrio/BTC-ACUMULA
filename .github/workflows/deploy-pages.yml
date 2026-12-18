@@ -49,7 +49,7 @@ jobs:
           enablement: true
 
       - name: Publicar artefato
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: btc-acumula/out
 
