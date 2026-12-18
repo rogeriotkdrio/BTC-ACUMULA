@@ -432,7 +432,9 @@ export function accumulationOpportunity(ddAth: number | null, fng: number | null
   const trancheActive = moderate && (deep || (fng !== null && fng <= 25));
   const trancheBRL = trancheActive ? Math.round(Math.min(res * 0.25, month) * 100) / 100 : 0;
   const trancheReason = trancheActive
-    ? `Tranche sugerida: ${fmtBrlInt(trancheBRL)} (25% da reserva, teto de 1 aporte mensal) — de preferência com estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25.`
+    ? trancheBRL > 0
+      ? `Tranche sugerida: ${fmtBrlInt(trancheBRL)} (25% da reserva, teto de 1 aporte mensal) — de preferência com estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25.`
+      : `Tranche LIBERADA nesta profundidade, mas sua reserva está R$ 0 — alimente a reserva nos meses de mercado aquecido/esticado para ter reforço disponível nas quedas.`
     : moderate
       ? "Profundidade relevante, mas aguarde estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25 para a primeira tranche."
       : ddAth <= -20
