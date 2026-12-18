@@ -470,6 +470,19 @@ o score antigo ficou elevado em **1.463 dias dentro de zona de acumulação** (m
   nível FORTE/EXCEPCIONAL → topo 0 e Inteligência nunca alerta venda; Resumo/painel técnico leem o
   mesmo score oficial.
 
+## 17. Hierarquia regime × oportunidade + EXP-14 + visual da Inteligência (2026-12-19)
+
+EXP-14 (`research/exp14_rsi_bear.py` · `results/exp14_rsi_bear.json`): teste da frase "RSI<30 em
+BEAR não tem vantagem estatística" em 5 horizontes, FULL/OOS. RSI<30 & BEAR: 180d −8,5% (44% pos),
+365d +49,8%; **dip RASO em BEAR (<40% da máxima): 10/10 casos seguiram caindo (365d −29,5%)**;
+**RSI<30 & BEAR & dd≤−40: 365d +58,8% (74,4% pos)** — acima do baseline do BEAR. Veredicto: frase
+genérica parcialmente verdadeira (só o dip raso é ruim); profundidade decide, não regime. Aplicado:
+texto da aba Regime reescrito (BEAR = contexto de risco + ponte para o Motor; alerta estrutural =
+investigação de topo, nunca "evitar compras"); gate do dip clássico documentado com a evidência
+(evita exatamente os 10/10); nenhuma lógica alterada. Visual da Inteligência: conclusão curta +
+4 indicadores (365d/positivos/MDD180/amostras) + "Entenda o cenário" recolhível — sem mudança de
+cálculo/score/critério (guardas estáticas em testes; 104/104).
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

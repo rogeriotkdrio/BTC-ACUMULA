@@ -147,6 +147,9 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const stabil = opp ? opp.factors.some((f) => f.key === "stabil") : false;
   const capRoute = opp ? opp.factors.some((f) => f.key === "cap") : rsi <= C.capitulation.rsi && ddAth <= C.capitulation.ddPct;
   const noExhaustion = !(regime.regime === "BULL" && cycleAge !== null && cycleAge > C.para.minCycleAgeDays && dist > C.para.distEma50Pct && rsi > C.para.rsi);
+  // EXP-14: o gate de regime do dip clássico é baseado em evidência, não em preconceito contra BEAR —
+  // dip RASO em bear (queda <40%) continuou caindo em 10/10 casos históricos (365d −29,5%); o dip
+  // PROFUNDO em BEAR já é coberto pelos níveis (FORTE, f365 +58,8%, 74% pos) — nada é proibido por regime.
   const dipRoute = C.dip.regimeOk.includes(regime.regime) && rsi < C.dip.rsi && noExhaustion;
   const volHi = opp ? opp.vol30 >= 80 : false;
   const euphoria = fng !== null && fng >= 75 && dist >= 25;
