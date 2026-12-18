@@ -360,6 +360,25 @@ O app agora: F&G real exibe evolução 7/14/30d como CONTEXTO; tranche da escada
   % utilizada, BTC por R$1.000 investido, máxima perda histórica (snapshots diários no aparelho) e
   contexto de ciclo via Análise de oportunidade.
 
+## 13. Dados on-chain (camada informativa — orientação 2026-12-17)
+
+Painel de contexto ao lado do F&G (`src/lib/market/onchain.ts` + card na Acumulação):
+MVRV, MVRV Z-Score, NUPL, SOPR, Realized Price, hashrate e dificuldade. Fontes públicas
+sem chave: Coin Metrics Community (CC BY-NC, atribuição obrigatória), BGeometrics
+(atraso ~7d, coleta máx. 1×/dia sempre do cache — 15 req/dia), mempool.space; Kote Charts
+só como referência de metodologia. Pagos (Glassnode, CryptoQuant, IntoTheBlock) vedados.
+
+Rótulos fixos: MVRV ≥ 2,5 ou NUPL ≥ 0,7 ⇒ "zona de euforia histórica (contexto, não venda)";
+preço < realized price (MVRV < 1) ⇒ "mercado em prejuízo agregado — contexto que reforça o DCA".
+Falha de rede ⇒ fallback silencioso para o cache (nunca inventa dados).
+
+**EXP-8 (gate do comitê)** — primeiro teste, MVRV ≥ 2,5: antecedência 5/5 topos (147–356d),
+porém falsos alarmes 68,2% e banda venda≥2,5/recompra≤1,0 com **−100% vs Buy & Hold** no
+período completo (OOS-2018 +365% é regime-dependente). **REPROVADO → permanece informativa.**
+Registro completo: `docs/comite/RELATORIO_FINAL.md` · dados: `research/results/exp8_onchain.json`.
+Nota de regime: MVRV no topo declina (5,06→4,25→3,43→2,85→2,29) — ciclos esfriam; limiar fixo
+tende a nunca mais disparar.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |
