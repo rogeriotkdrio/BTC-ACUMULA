@@ -105,6 +105,17 @@ export default function MarketPage() {
               {ev.regime.regime === "TRANSICAO" && "Tendência indefinida: o preço e as médias de longo prazo não concordam. Sinais de compra e de venda seguem seus filtros normais."}
               {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa. Recuperações temporárias não encerram o mercado baixista: aqui NÃO se compra dip por impulso (evidência: RSI<30 em bear não tem vantagem estatística) e o alerta estrutural tende a ficar ativo."}
             </p>
+            <p className="mt-2 text-sm">
+              {ev.strat.opp ? (
+                <>
+                  <b>Motor de oportunidade: {ev.strat.opp.label}</b> — existe uma oportunidade interessante de acumulação agora?
+                  {ev.strat.opp.level === "EXCEPCIONAL" || ev.strat.opp.level === "FORTE" || ev.strat.opp.level === "BOA" ? " Sim, com evidência histórica." : ev.strat.opp.level === "ALERTA_RISCO" ? " Cautela: contexto de risco, sem cancelar o DCA." : " Sem vantagem para reforço; DCA integral."}{" "}
+                  Análise completa, analogias históricas e reserva na página Acumulação.
+                </>
+              ) : (
+                "Motor de oportunidade indisponível neste candle — aguardando dados suficientes."
+              )}
+            </p>
             <ul className="mt-2 space-y-0.5 text-xs text-muted">
               {ev.regime.reasons.map((r) => (
                 <li key={r}>• {r}</li>

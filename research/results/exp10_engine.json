@@ -1,0 +1,625 @@
+{
+ "fatores": {
+  "dd≤−40": {
+   "n_on": 3369,
+   "f180_on": 39.2,
+   "f180_off": 15.1,
+   "f180_on_oos": 22.1,
+   "f365_on": 121.7,
+   "f365_off": 11.8,
+   "f365_on_oos": 77.8,
+   "mdd180_on": -15.3
+  },
+  "dd≤−50": {
+   "n_on": 2516,
+   "f180_on": 42.7,
+   "f180_off": 17.6,
+   "f180_on_oos": 27.9,
+   "f365_on": 122.1,
+   "f365_off": 15.8,
+   "f365_on_oos": 87.9,
+   "mdd180_on": -13.5
+  },
+  "dd≤−60": {
+   "n_on": 1735,
+   "f180_on": 46.0,
+   "f180_off": 19.2,
+   "f180_on_oos": 38.5,
+   "f365_on": 120.8,
+   "f365_off": 49.0,
+   "f365_on_oos": 81.0,
+   "mdd180_on": -10.1
+  },
+  "dd≤−65": {
+   "n_on": 1248,
+   "f180_on": 49.8,
+   "f180_off": 24.3,
+   "f180_on_oos": 45.5,
+   "f365_on": 103.3,
+   "f365_off": 65.6,
+   "f365_on_oos": 69.1,
+   "mdd180_on": -10.3
+  },
+  "estabilização": {
+   "n_on": 2853,
+   "f180_on": 35.1,
+   "f180_off": 28.1,
+   "f180_on_oos": 11.8,
+   "f365_on": 91.5,
+   "f365_off": 75.5,
+   "f365_on_oos": 37.7,
+   "mdd180_on": -16.9
+  },
+  "dd≤−50 & estabil": {
+   "n_on": 1261,
+   "f180_on": 45.0,
+   "f180_off": 26.1,
+   "f180_on_oos": 28.5,
+   "f365_on": 126.2,
+   "f365_off": 63.2,
+   "f365_on_oos": 83.2,
+   "mdd180_on": -11.3
+  },
+  "dd≤−60 & estabil": {
+   "n_on": 876,
+   "f180_on": 47.7,
+   "f180_off": 26.7,
+   "f180_on_oos": 41.7,
+   "f365_on": 123.2,
+   "f365_off": 70.9,
+   "f365_on_oos": 75.2,
+   "mdd180_on": -9.2
+  },
+  "capitulação RSI≤25": {
+   "n_on": 74,
+   "f180_on": 30.3,
+   "f180_off": 32.3,
+   "f180_on_oos": 30.7,
+   "f365_on": 57.4,
+   "f365_off": 84.4,
+   "f365_on_oos": 63.6,
+   "mdd180_on": -22.8
+  },
+  "capitulação (RSI≤25&dd≤−50)": {
+   "n_on": 61,
+   "f180_on": 44.4,
+   "f180_off": 32.0,
+   "f180_on_oos": 46.1,
+   "f365_on": 66.3,
+   "f365_off": 84.1,
+   "f365_on_oos": 70.2,
+   "mdd180_on": -22.9
+  },
+  "duração≥300d": {
+   "n_on": 2612,
+   "f180_on": 58.7,
+   "f180_off": -5.7,
+   "f180_on_oos": 49.6,
+   "f365_on": 150.5,
+   "f365_off": -11.0,
+   "f365_on_oos": 127.1,
+   "mdd180_on": -7.6
+  },
+  "dist_EMA200≤−25%": {
+   "n_on": 429,
+   "f180_on": 17.3,
+   "f180_off": 33.7,
+   "f180_on_oos": 44.4,
+   "f365_on": 59.0,
+   "f365_off": 89.5,
+   "f365_on_oos": 58.6,
+   "mdd180_on": -17.2
+  },
+  "dist_EMA200≤−35%": {
+   "n_on": 125,
+   "f180_on": 31.5,
+   "f180_off": 32.2,
+   "f180_on_oos": 99.7,
+   "f365_on": 73.2,
+   "f365_off": 84.8,
+   "f365_on_oos": 82.1,
+   "mdd180_on": -9.8
+  },
+  "vol30≥80% (capitulação vol)": {
+   "n_on": 1268,
+   "f180_on": 27.5,
+   "f180_off": 32.9,
+   "f180_on_oos": -8.7,
+   "f365_on": 52.8,
+   "f365_off": 91.7,
+   "f365_on_oos": -15.8,
+   "mdd180_on": -20.9
+  },
+  "roc30≤−25%": {
+   "n_on": 255,
+   "f180_on": -3.4,
+   "f180_off": 32.9,
+   "f180_on_oos": -3.8,
+   "f365_on": 29.3,
+   "f365_off": 88.1,
+   "f365_on_oos": -3.3,
+   "mdd180_on": -21.0
+  },
+  "MVRV<1": {
+   "n_on": 662,
+   "f180_on": 59.3,
+   "f180_off": 26.8,
+   "f180_on_oos": 70.7,
+   "f365_on": 97.4,
+   "f365_off": 76.6,
+   "f365_on_oos": 92.1,
+   "mdd180_on": -8.9
+  },
+  "F&G≤15": {
+   "n_on": 243,
+   "f180_on": -2.9,
+   "f180_off": 34.0,
+   "f180_on_oos": -2.9,
+   "f365_on": 30.6,
+   "f365_off": 86.8,
+   "f365_on_oos": 30.6,
+   "mdd180_on": -18.7
+  },
+  "F&G≤8": {
+   "n_on": 25,
+   "f180_on": -2.9,
+   "f180_off": 32.5,
+   "f180_on_oos": -2.9,
+   "f365_on": 29.1,
+   "f365_off": 84.1,
+   "f365_on_oos": 29.1,
+   "mdd180_on": -14.8
+  },
+  "regime BEAR": {
+   "n_on": 1602,
+   "f180_on": 4.0,
+   "f180_off": 38.6,
+   "f180_on_oos": -2.7,
+   "f365_on": 57.3,
+   "f365_off": 101.4,
+   "f365_on_oos": 44.0,
+   "mdd180_on": -24.2
+  }
+ },
+ "niveis_calibracao": {
+  "ALERTA_RISCO": {
+   "n": 120,
+   "n_oos": 0,
+   "f180": 10.4,
+   "f365": -15.6,
+   "f365_oos": -26.3,
+   "mdd180": -23.9,
+   "pos365_pct": 45.8
+  },
+  "AGUARDAR_EXTRA": {
+   "n": 124,
+   "n_oos": 0,
+   "f180": 1.5,
+   "f365": 17.1,
+   "f365_oos": 17.1,
+   "mdd180": -16.0,
+   "pos365_pct": 69.4
+  },
+  "NORMAL": {
+   "n": 3427,
+   "n_oos": 25,
+   "f180": 26.9,
+   "f365": 65.4,
+   "f365_oos": 23.9,
+   "mdd180": -19.3,
+   "pos365_pct": 64.6
+  },
+  "BOA": {
+   "n": 437,
+   "n_oos": 3,
+   "f180": 31.2,
+   "f365": 164.8,
+   "f365_oos": 13.3,
+   "mdd180": -20.0,
+   "pos365_pct": 62.7
+  },
+  "FORTE": {
+   "n": 435,
+   "n_oos": 13,
+   "f180": 35.8,
+   "f365": 127.2,
+   "f365_oos": 99.4,
+   "mdd180": -17.0,
+   "pos365_pct": 79.4
+  },
+  "EXCEPCIONAL": {
+   "n": 876,
+   "n_oos": 4,
+   "f180": 47.7,
+   "f365": 123.2,
+   "f365_oos": 75.2,
+   "mdd180": -9.2,
+   "pos365_pct": 93.8
+  }
+ },
+ "ordem_niveis": [
+  "ALERTA_RISCO",
+  "AGUARDAR_EXTRA",
+  "NORMAL",
+  "BOA",
+  "FORTE",
+  "EXCEPCIONAL"
+ ],
+ "mult_adaptativo": {
+  "AGUARDAR_EXTRA": 0.6,
+  "ALERTA_RISCO": 0.8,
+  "NORMAL": 1.0,
+  "BOA": 1.25,
+  "FORTE": 1.5,
+  "EXCEPCIONAL": 2.0
+ },
+ "politicas": {
+  "P0_DCA100": {
+   "DEV": {
+    "btc": 16.511,
+    "brl": 273127.0,
+    "dd": -74.7,
+    "reserve": 0.0,
+    "avg_price": 10720.0,
+    "tags": {
+     "aporte": 59
+    },
+    "invested": 177000.0
+   },
+   "OOS": {
+    "btc": 2.832,
+    "brl": 124735.0,
+    "dd": -56.4,
+    "reserve": 0.0,
+    "avg_price": 50840.0,
+    "tags": {
+     "aporte": 48
+    },
+    "invested": 144000.0
+   },
+   "FULL": {
+    "btc": 19.343,
+    "brl": 851836.0,
+    "dd": -74.7,
+    "reserve": 0.0,
+    "avg_price": 16595.0,
+    "tags": {
+     "aporte": 107
+    },
+    "invested": 321000.0
+   },
+   "LONG": {
+    "btc": 6019.188,
+    "brl": 265073188.0,
+    "dd": -84.3,
+    "reserve": 0.0,
+    "avg_price": 90.0,
+    "tags": {
+     "aporte": 180
+    },
+    "invested": 540000.0
+   }
+  },
+  "P1_ACUMULA1": {
+   "DEV": {
+    "btc": 14.673,
+    "brl": 294665.0,
+    "dd": -69.1,
+    "reserve": 51934.0,
+    "avg_price": 23857.0,
+    "tags": {
+     "aporte": 59,
+     "dip": 25,
+     "para": 4
+    },
+    "invested": 350065.0
+   },
+   "OOS": {
+    "btc": 2.794,
+    "brl": 123984.0,
+    "dd": -53.6,
+    "reserve": 944.0,
+    "avg_price": 55122.0,
+    "tags": {
+     "aporte": 48,
+     "dip": 22,
+     "para": 1
+    },
+    "invested": 154009.0
+   },
+   "FULL": {
+    "btc": 19.984,
+    "brl": 881011.0,
+    "dd": -69.1,
+    "reserve": 954.0,
+    "avg_price": 35810.0,
+    "tags": {
+     "aporte": 107,
+     "dip": 48,
+     "para": 5
+    },
+    "invested": 715629.0
+   },
+   "LONG": {
+    "btc": 4176.488,
+    "brl": 183927604.0,
+    "dd": -80.7,
+    "reserve": 3309.0,
+    "avg_price": 28286.0,
+    "tags": {
+     "aporte": 180,
+     "dip": 87,
+     "para": 14
+    },
+    "invested": 118137822.0
+   }
+  },
+  "P2_escada": {
+   "DEV": {
+    "btc": 17.279,
+    "brl": 317090.0,
+    "dd": -70.1,
+    "reserve": 31248.0,
+    "avg_price": 23423.0,
+    "tags": {
+     "aporte": 59,
+     "dip": 21,
+     "tranche": 37,
+     "para": 4,
+     "dip+tranche": 1
+    },
+    "invested": 404728.0
+   },
+   "OOS": {
+    "btc": 2.812,
+    "brl": 124482.0,
+    "dd": -53.4,
+    "reserve": 660.0,
+    "avg_price": 54918.0,
+    "tags": {
+     "aporte": 48,
+     "tranche": 14,
+     "dip": 21,
+     "para": 1
+    },
+    "invested": 154414.0
+   },
+   "FULL": {
+    "btc": 21.661,
+    "brl": 954584.0,
+    "dd": -70.1,
+    "reserve": 666.0,
+    "avg_price": 35336.0,
+    "tags": {
+     "aporte": 107,
+     "dip": 42,
+     "tranche": 51,
+     "para": 5,
+     "dip+tranche": 1
+    },
+    "invested": 765422.0
+   },
+   "LONG": {
+    "btc": 5079.774,
+    "brl": 223705504.0,
+    "dd": -80.8,
+    "reserve": 2279.0,
+    "avg_price": 28275.0,
+    "tags": {
+     "aporte": 180,
+     "tranche": 94,
+     "dip": 84,
+     "para": 14,
+     "dip+tranche": 2
+    },
+    "invested": 143628129.0
+   }
+  },
+  "P3_adaptativo": {
+   "DEV": {
+    "btc": 18.738,
+    "brl": 316224.0,
+    "dd": -71.3,
+    "reserve": 6259.0,
+    "avg_price": 23757.0,
+    "tags": {
+     "aporte": 59,
+     "dip": 13,
+     "tranche": 15,
+     "para": 4,
+     "dip+tranche": 1
+    },
+    "invested": 445148.0
+   },
+   "OOS": {
+    "btc": 2.844,
+    "brl": 125233.0,
+    "dd": -56.4,
+    "reserve": 0.0,
+    "avg_price": 55514.0,
+    "tags": {
+     "aporte": 48,
+     "para": 1,
+     "dip": 6
+    },
+    "invested": 157868.0
+   },
+   "FULL": {
+    "btc": 22.001,
+    "brl": 968902.0,
+    "dd": -71.3,
+    "reserve": 0.0,
+    "avg_price": 35779.0,
+    "tags": {
+     "aporte": 107,
+     "dip": 21,
+     "tranche": 18,
+     "para": 5,
+     "dip+tranche": 1
+    },
+    "invested": 787183.0
+   },
+   "LONG": {
+    "btc": 6111.123,
+    "brl": 269122167.0,
+    "dd": -81.0,
+    "reserve": 362.0,
+    "avg_price": 28268.0,
+    "tags": {
+     "aporte": 180,
+     "para": 14,
+     "dip": 70,
+     "tranche": 57,
+     "dip+tranche": 2
+    },
+    "invested": 172748850.0
+   }
+  },
+  "P4_guard": {
+   "DEV": {
+    "btc": 14.817,
+    "brl": 297392.0,
+    "dd": -69.1,
+    "reserve": 52276.0,
+    "avg_price": 23533.0,
+    "tags": {
+     "aporte": 59,
+     "dip": 25,
+     "para": 3
+    },
+    "invested": 348697.0
+   },
+   "OOS": {
+    "btc": 2.794,
+    "brl": 123984.0,
+    "dd": -53.6,
+    "reserve": 944.0,
+    "avg_price": 55122.0,
+    "tags": {
+     "aporte": 48,
+     "dip": 22,
+     "para": 1
+    },
+    "invested": 154009.0
+   },
+   "FULL": {
+    "btc": 20.145,
+    "brl": 888105.0,
+    "dd": -69.1,
+    "reserve": 954.0,
+    "avg_price": 35547.0,
+    "tags": {
+     "aporte": 107,
+     "dip": 48,
+     "para": 4
+    },
+    "invested": 716099.0
+   },
+   "LONG": {
+    "btc": 4477.19,
+    "brl": 197170118.0,
+    "dd": -81.4,
+    "reserve": 3480.0,
+    "avg_price": 27376.0,
+    "tags": {
+     "aporte": 180,
+     "dip": 86,
+     "para": 10
+    },
+    "invested": 122568284.0
+   }
+  },
+  "P5_adapt_guard": {
+   "DEV": {
+    "btc": 18.964,
+    "brl": 320353.0,
+    "dd": -71.3,
+    "reserve": 6647.0,
+    "avg_price": 23224.0,
+    "tags": {
+     "aporte": 59,
+     "dip": 13,
+     "tranche": 13,
+     "para": 3,
+     "dip+tranche": 1
+    },
+    "invested": 440407.0
+   },
+   "OOS": {
+    "btc": 2.844,
+    "brl": 125233.0,
+    "dd": -56.4,
+    "reserve": 0.0,
+    "avg_price": 55514.0,
+    "tags": {
+     "aporte": 48,
+     "para": 1,
+     "dip": 6
+    },
+    "invested": 157868.0
+   },
+   "FULL": {
+    "btc": 22.248,
+    "brl": 979746.0,
+    "dd": -71.3,
+    "reserve": 0.0,
+    "avg_price": 35290.0,
+    "tags": {
+     "aporte": 107,
+     "dip": 21,
+     "tranche": 16,
+     "para": 4,
+     "dip+tranche": 1
+    },
+    "invested": 785117.0
+   },
+   "LONG": {
+    "btc": 6519.873,
+    "brl": 287122865.0,
+    "dd": -81.6,
+    "reserve": 493.0,
+    "avg_price": 27355.0,
+    "tags": {
+     "aporte": 180,
+     "para": 10,
+     "dip": 61,
+     "tranche": 45,
+     "dip+tranche": 2
+    },
+    "invested": 178354217.0
+   }
+  }
+ },
+ "replica_p1_ok": true,
+ "veredicto": {
+  "P2_escada": {
+   "full_ok": true,
+   "oos_ok": true,
+   "dd_ok": true,
+   "adotar": true,
+   "dd_delta_pp": -1.0
+  },
+  "P3_adaptativo": {
+   "full_ok": true,
+   "oos_ok": true,
+   "dd_ok": false,
+   "adotar": false,
+   "dd_delta_pp": -2.2
+  },
+  "P4_guard": {
+   "full_ok": true,
+   "oos_ok": true,
+   "dd_ok": true,
+   "adotar": true,
+   "dd_delta_pp": 0.0
+  },
+  "P5_adapt_guard": {
+   "full_ok": true,
+   "oos_ok": true,
+   "dd_ok": false,
+   "adotar": false,
+   "dd_delta_pp": -2.2
+  }
+ },
+ "snapshot_date": "2026-12-16"
+}

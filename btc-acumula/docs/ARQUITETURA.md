@@ -65,6 +65,20 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   validado no ciclo real (2021-05, 2025-11, 2026-02).
 - RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
 
+## ACUMULA-2 — motor de oportunidade (missão 2026-12-18)
+- `src/lib/engine/opportunity.ts`: classificador de 6 níveis (EXCEPCIONAL/FORTE/BOA/NORMAL/
+  AGUARDAR_EXTRA/ALERTA_RISCO) calibrado no EXP-10 (mediana 180d monotônica); fatores pro/contra
+  com evidência; custo de esperar (EXP-9); mult adaptativo opcional (P5, autofinanciado).
+- `src/lib/engine/analogos.ts` + `analogos-data.ts` (5.464 dias, gerado por research/analogs_study.py):
+  KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
+- `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
+  em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- Acumulação: card "Motor de oportunidade de acumulação" (veredito, fatores, analogias, tranche da
+  escada via `reserveLadder`, aporte adaptativo opcional); Planejamento: aporte dinâmico por NÍVEL
+  (P5) quando ligado; Mercado: linha do nível no card de regime.
+- Regras preservadas: F&G/MVRV só contexto; aporte-base nunca cancelado; SELL TOPO só perto das
+  máximas; dd profundo/idade/regime nunca vendem; reforço em tranches com teto mensal.
+
 ## Dados on-chain (camada informativa)
 - `src/lib/market/onchain.ts`: coleta diária com cache local (IndexedDB) e fallback silencioso.
 - Fontes: Coin Metrics Community (MVRV/PriceUSD, CC BY-NC), BGeometrics (Z-Score, NUPL, SOPR,

@@ -8,12 +8,14 @@ import { Badge, Btn, Card, Empty, Field, Progress, Select, Sheet, Stat, Title, t
 import { useApp } from "@/context/app";
 import { useMarket } from "@/context/market";
 import { accumulationAdvice, marketIntelligence } from "@/lib/engine/explore";
-import { accumulationOpportunity, DEPTH_TIERS, dynamicDcaSuggestion } from "@/lib/engine/strategy";
+import { DEPTH_TIERS, dynamicDcaSuggestion } from "@/lib/engine/strategy";
+import { adaptiveMonthly, LEVEL_EVIDENCE } from "@/lib/engine/opportunity";
+import { daysSinceAthFromCandles, findAnalogues } from "@/lib/engine/analogos";
 import { fmtBrl, fmtBtc, fmtDate, fmtNum, fmtPct, fmtUsd, parseNum, todayIso, uid } from "@/lib/format";
 import { ONCHAIN_ATTRIBUTION, ONCHAIN_DECISION_NOTE, onchainContextLabel, refreshOnchain, type OnchainSnapshot, type OnchainValue } from "@/lib/market/onchain";
 import { computePosition, valuate } from "@/lib/portfolio";
 import { computeFeatures } from "@/lib/indicators";
-import { goalProgress, lumpPlan, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
+import { goalProgress, lumpPlan, reserveLadder, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
 import type { Goal, JournalEntry, ReserveEntry } from "@/lib/types";
 
 export default function AccumulationPage() {
@@ -79,38 +81,140 @@ function Opportunity() {
   const ev = m.analysis.evaluation;
   if (!ev) return null;
   const st = ev.strat;
+  const opp = st.opp;
   // estabilização de preço (RSI↑ e fechamento↑) no último candle diário FECHADO — a confirmação com evidência (§11/§12)
-  const stabil = useMemo(() => {
-    const closed = m.candles.d.filter((c) => c.closeTime <= m.now);
-    if (closed.length < 62) return false;
-    const F = computeFeatures(closed);
-    const n = F.close.length;
-    return F.rsi[n - 1] > F.rsi[n - 2] && F.close[n - 1] > F.close[n - 2];
-  }, [m.candles.d, m.now]);
-  const opp = accumulationOpportunity(st.ddAth, m.analysis.fng, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance, stabil);
+  const stabil = opp ? opp.factors.some((x) => x.key === "stabil") : false;
   const h = m.fngHistory;
   const delta = (d: number) => (h.length > d ? h[h.length - 1] - h[h.length - 1 - d] : null);
-  const highlight = (min: number, max: number) => st.ddAth > min && st.ddAth <= max ? "border border-gold" : "";
+  const highlight = (min: number, max: number) => (st.ddAth > min && st.ddAth <= max ? "border border-gold" : "");
+  const resBalance = summarizeReserve(data.reserve, 0).balance;
+  const ym = new Date().toISOString().slice(0, 7);
+  const usedThisMonth = data.reserve.filter((x) => x.kind === "withdraw" && x.date.startsWith(ym)).reduce((a, x) => a + x.brl, 0);
+  const ladder = reserveLadder(resBalance, st.ddAth, stabil, usedThisMonth, s.monthlyAmount);
+  const adapt = opp ? adaptiveMonthly(opp.level, s.monthlyAmount, resBalance) : null;
+  // analogias históricas (EXP-9) — mesmas features e pesos do estudo
+  const analog = useMemo(() => {
+    const closed = m.candles.d.filter((c) => c.closeTime <= m.now);
+    if (closed.length < 260 || !opp) return null;
+    const F = computeFeatures(closed);
+    const i = F.close.length - 1;
+    const d200 = F.ema200[i] > 0 ? ((F.close[i] - F.ema200[i]) / F.ema200[i]) * 100 : NaN;
+    let sum = 0;
+    let sum2 = 0;
+    let n = 0;
+    for (let j = i - 29; j <= i; j++) {
+      const r = F.close[j - 1] > 0 ? F.close[j] / F.close[j - 1] - 1 : NaN;
+      if (!Number.isNaN(r)) {
+        sum += r;
+        sum2 += r * r;
+        n++;
+      }
+    }
+    const vol = n >= 20 ? Math.sqrt(Math.max(0, sum2 / n - (sum / n) ** 2)) * Math.sqrt(365) * 100 : NaN;
+    return findAnalogues(
+      {
+        dd: st.ddAth,
+        dur: daysSinceAthFromCandles(F.close, i),
+        fng: m.analysis.fng,
+        rsi: F.rsi[i],
+        d200,
+        roc: F.roc[i],
+        vol,
+      },
+      40,
+    );
+  }, [m.candles.d, m.now, m.analysis.fng, st.ddAth, opp]);
+  if (!opp) return null;
+  const levelTone: Tone = opp.level === "EXCEPCIONAL" || opp.level === "FORTE" ? "green" : opp.level === "BOA" ? "yellow" : opp.level === "ALERTA_RISCO" ? "red" : "gray";
   return (
     <Card delay={30}>
-      <Title right={<Badge tone={opp.tier >= 3 ? "green" : opp.tier >= 1 ? "yellow" : "gray"}>{opp.level}</Badge>}>Análise de oportunidade (drawdown vs máxima)</Title>
+      <Title right={<Badge tone={levelTone}>{opp.label}</Badge>}>Motor de oportunidade de acumulação</Title>
       <p className="text-xs text-muted">
-        Pergunta central: &ldquo;considerando o histórico do Bitcoin, o preço atual, a profundidade do drawdown e o capital
-        disponível, qual estratégia tende a acumular mais BTC sem risco desnecessário?&rdquo;
+        Pergunta central: &ldquo;diante dos dados atuais, do histórico do Bitcoin, do horizonte de acumulação e do capital disponível,
+        existe uma oportunidade interessante para aumentar minha posição em BTC?&rdquo; — pesando o risco de comprar e cair mais
+        <b> e também</b> o custo de esperar demais (ACUMULA-2 · estudos EXP-9/EXP-10).
       </p>
       <div className="mt-2 rounded-2xl bg-card2 p-3">
-        <p className="text-sm font-bold">{opp.trancheBRL > 0 ? `Tranche de ${fmtBrl(opp.trancheBRL)} disponível` : "Sem tranche sugerida agora"}</p>
-        <p className="mt-0.5 text-xs text-muted">{opp.trancheReason}</p>
+        <p className="text-sm font-bold leading-relaxed">{opp.verdict}</p>
+        <p className="mt-1.5 text-[11px] text-muted">Evidência do nível: {LEVEL_EVIDENCE[opp.level]}</p>
       </div>
-      <p className="mt-2 text-sm leading-relaxed">{opp.answer}</p>
-      <p className="mt-1.5 text-xs text-muted">{opp.stats}</p>
-      <p className="mt-1 text-xs text-muted">{opp.risk}</p>
+      {adapt && opp.mult !== 1 && (
+        <div className="mt-2 rounded-2xl border border-line p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Aporte adaptativo (modo opcional P5)</span>
+            <Badge tone={opp.mult > 1 ? "green" : "orange"}>{opp.mult.toFixed(2)}×</Badge>
+          </div>
+          <p className="mt-1.5 text-sm font-bold">Aporte do mês sugerido: {fmtBrl(adapt.buy)}{adapt.fromReserve > 0 ? ` (inclui ${fmtBrl(adapt.fromReserve)} da reserva)` : ""}{adapt.toReserve > 0 ? ` · ${fmtBrl(adapt.toReserve)} vão para a reserva (anti-FOMO)` : ""}</p>
+          <p className="mt-1 text-[10px] text-muted">
+            Backtest EXP-10: mais BTC que o ACUMULA-1 em TODAS as janelas (FULL 22,2 vs 20,0 · OOS 2,84 vs 2,79 · 2012+ 6.520 vs 6.019 — único modo a vencer o DCA puro na janela longa), com drawdown 2,2 p.p. mais profundo — por isso é opcional, default continua DCA integral.
+          </p>
+        </div>
+      )}
+      <div className="mt-2 rounded-2xl bg-card2 p-3">
+        <p className="text-sm font-bold">{ladder.tranche > 0 ? `Tranche da reserva: ${fmtBrl(ladder.tranche)}` : "Reserva em espera"}</p>
+        <p className="mt-0.5 text-[11px] text-muted">{ladder.reason}</p>
+        <p className="mt-1 text-[10px] text-muted">Reserva disponível: {fmtBrl(resBalance)} · teto mensal de tranche: {fmtBrl(s.monthlyAmount)} · usado no mês: {fmtBrl(usedThisMonth)}</p>
+      </div>
+      <div className="mt-3 grid gap-1.5">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Fatores a favor</p>
+        {opp.factors.length === 0 && <p className="text-xs text-muted">Nenhum fator de oportunidade ativo — momento de disciplina.</p>}
+        {opp.factors.map((x) => (
+          <p key={x.key} className="text-xs">✓ <b>{x.label}</b>{x.evidence && <span className="text-muted"> — {x.evidence}</span>}</p>
+        ))}
+        <p className="mt-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">Fatores contrários / cautela</p>
+        {opp.contra.length === 0 && <p className="text-xs text-muted">Nenhum fator contrário relevante.</p>}
+        {opp.contra.map((x) => (
+          <p key={x.key} className="text-xs">✗ {x.label}{x.evidence && <span className="text-muted"> — {x.evidence}</span>}</p>
+        ))}
+      </div>
+      {analog && (
+        <div className="mt-3">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Situações históricas mais parecidas com hoje (EXP-9, K=40)</p>
+          <p className="mt-1 text-xs">
+            Depois de estados como o atual: mediana <b>7d {analog.agg.f7.mediana}%</b> · 30d <b>{analog.agg.f30.mediana}%</b> · 90d <b>{analog.agg.f90.mediana}%</b> ·
+            180d <b>{analog.agg.f180.mediana}%</b> · 365d <b>{analog.agg.f365.mediana}%</b> — {analog.agg.f365.pos_pct}% terminaram positivos em 365d.
+            Máx. queda adicional típica (mdd180): <b>{analog.agg.mdd180.mediana}%</b>.
+          </p>
+          <div className="mt-2 overflow-hidden rounded-2xl border border-line">
+            <table className="w-full text-[11px]">
+              <thead className="bg-card2 text-muted">
+                <tr>
+                  <th className="p-1.5 text-left">Data</th>
+                  <th className="p-1.5 text-right">dd</th>
+                  <th className="p-1.5 text-right">F&amp;G</th>
+                  <th className="p-1.5 text-right">RSI</th>
+                  <th className="p-1.5 text-right">180d</th>
+                  <th className="p-1.5 text-right">365d</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analog.top.slice(0, 8).map((x) => (
+                  <tr key={x.date}>
+                    <td className="p-1.5">{fmtDate(x.date)}</td>
+                    <td className="p-1.5 text-right">{x.dd}%</td>
+                    <td className="p-1.5 text-right">{x.fng ?? "—"}</td>
+                    <td className="p-1.5 text-right">{Math.round(x.rsi)}</td>
+                    <td className="p-1.5 text-right">{x.f180 ?? "—"}%</td>
+                    <td className="p-1.5 text-right">{x.f365 ?? "—"}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-1.5 text-[11px] text-muted">
+            Leitura honesta — inclui os que deram errado: piores análogos {analog.worst.map((x) => `${fmtDate(x.date)} (${x.f180 ?? "?"}%/180d)`).join(" · ")}. 2014 está entre os mais parecidos
+            com hoje e seguiu caindo ~6 meses antes do fundo real. O app NÃO promete fundo: promete zona estatisticamente favorável com pacing de tranches.
+          </p>
+        </div>
+      )}
+      <p className="mt-2 text-xs text-muted">{opp.costOfWaiting}</p>
+      <p className="mt-1.5 text-xs text-muted">{opp.risks}</p>
+      <p className="mt-1.5 text-xs text-muted">{opp.whatWouldChange}</p>
       {h.length > 7 && (
         <p className="mt-1.5 text-xs text-muted">
-          Evolução do F&G real: 7d {delta(7)!>=0?"+":""}{delta(7)} · 14d {delta(14)!>=0?"+":""}{delta(14)} · 30d {delta(30)!>=0?"+":""}{delta(30)} — CONTEXTO apenas: estudo §12 mostra que F&G (nível ou tendência) não é confirmação suficiente para tranche.
+          Evolução do F&amp;G real: 7d {delta(7)!>=0?"+":""}{delta(7)} · 14d {delta(14)!>=0?"+":""}{delta(14)} · 30d {delta(30)!>=0?"+":""}{delta(30)} — CONTEXTO apenas: estudo §12 mostra que F&amp;G (nível ou tendência) não é confirmação suficiente para tranche.
         </p>
       )}
-      <p className="mt-1 text-xs text-muted">{stabil ? "Estabilização de preço hoje: RSI e fechamento subindo (confirmação ativa)." : "Sem estabilização hoje (RSI ou fechamento ainda caindo) — tranche exige confirmação de preço."}</p>
       <div className="mt-3 overflow-hidden rounded-2xl border border-line">
         <table className="w-full text-[11px]">
           <thead className="bg-card2 text-muted">
@@ -134,8 +238,9 @@ function Opportunity() {
         </table>
       </div>
       <p className="mt-2 text-[10px] text-muted">
-        Medianas históricas (research/drawdown_study.py, 2010-2026). Análise informativa — NUNCA ordem de compra ou venda.
-        Idade do ciclo e profundidade nunca são motivos de venda; reforços sempre em tranches (mediana de −21% nos 90d seguintes).
+        Medianas históricas (research/drawdown_study.py, 2010-2026) · analogias (research/analogs_study.py, EXP-9) · níveis calibrados no EXP-10
+        (mediana 180d monotônica). Análise informativa — NUNCA ordem de compra ou venda. Idade do ciclo e profundidade nunca são motivos de venda;
+        reforços sempre em tranches (mediana de −21% nos 90d seguintes).
       </p>
     </Card>
   );
@@ -218,8 +323,11 @@ function Planning() {
   const { data, update } = useApp();
   const s = data.settings;
   const m = useMarket();
-  const dd = dynamicDcaSuggestion(s.dynamicDca ? (m.analysis.fng ?? null) : null, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance);
-  const effAmount = s.dynamicDca ? dd.suggestedTotal : s.monthlyAmount;
+  const reserve = summarizeReserve(data.reserve, 0).balance;
+  const opp = m.analysis.evaluation?.strat.opp ?? null;
+  const adapt = s.dynamicDca && opp ? adaptiveMonthly(opp.level, s.monthlyAmount, reserve) : null;
+  const dd = dynamicDcaSuggestion(s.dynamicDca && !adapt ? (m.analysis.fng ?? null) : null, s.monthlyAmount, reserve);
+  const effAmount = adapt ? adapt.buy : s.dynamicDca ? dd.suggestedTotal : s.monthlyAmount;
   const sp = splitMonthly(effAmount, s.immediatePct);
   const set = (p: Partial<typeof s>) => update("settings", { ...s, ...p });
   const numField = (label: string, v: number, on: (n: number) => void, hint?: string) => (
@@ -243,10 +351,23 @@ function Planning() {
         <Stat label="Compra programada" value={fmtBrl(sp.immediate)} />
         <Stat label="Reserva de oportunidade" value={fmtBrl(sp.reserve)} />
       </div>
-      {s.dynamicDca && (
+      {s.dynamicDca && adapt && opp ? (
         <div className="mt-3 rounded-2xl border border-line bg-card2 p-3">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Aporte dinâmico · F&G</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Aporte adaptativo · nível de oportunidade</span>
+            <Badge tone={opp.mult > 1 ? "green" : opp.mult < 1 ? "orange" : "gray"}>{opp.mult.toFixed(2)}× {opp.label}</Badge>
+          </div>
+          <p className="mt-1.5 text-sm font-bold">{adapt.buy > 0 ? `Sugerido: ${fmtBrl(adapt.buy)}` : "Sem valor sugerido"}{adapt.fromReserve > 0 ? ` (inclui ${fmtBrl(adapt.fromReserve)} da reserva)` : ""}{adapt.toReserve > 0 ? ` · ${fmtBrl(adapt.toReserve)} para a reserva` : ""}</p>
+          <p className="mt-1 text-[10px] text-muted">
+            Modo P5 (EXP-10): multiplicador por nível de oportunidade — 2,0× em EXCEPCIONAL, 1,5× FORTE, 1,25× BOA, 1,0× NORMAL,
+            0,6-0,8× em AGUARDAR/ALERTA (autofinanciado pela reserva). Mais BTC que ACUMULA-1 em todas as janelas do backtest;
+            drawdown 2,2 p.p. mais profundo. O aporte-base NUNCA é cancelado (regra A).
+          </p>
+        </div>
+      ) : s.dynamicDca && (
+        <div className="mt-3 rounded-2xl border border-line bg-card2 p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">Aporte dinâmico · F&amp;G</span>
             <Badge tone={dd.mult > 1 ? "green" : dd.mult < 1 ? "orange" : "gray"}>{dd.mult.toFixed(2)}× {dd.label}</Badge>
           </div>
           <p className="mt-1.5 text-sm font-bold">{dd.suggestedTotal > 0 ? `Sugerido: ${fmtBrl(dd.suggestedTotal)}` : "Sem valor sugerido"}</p>

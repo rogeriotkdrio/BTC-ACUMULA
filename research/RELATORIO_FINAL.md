@@ -379,6 +379,57 @@ Registro completo: `docs/comite/RELATORIO_FINAL.md` · dados: `research/results/
 Nota de regime: MVRV no topo declina (5,06→4,25→3,43→2,85→2,29) — ciclos esfriam; limiar fixo
 tende a nunca mais disparar.
 
+## 14. ACUMULA-2 — motor de oportunidade, analogias e guard de venda (missão 2026-12-18)
+
+Missão: mudar a pergunta central de "existe motivo para não comprar?" para "existe oportunidade
+interessante de acumular?", pesando comprar-e-cair-mais E esperar-e-perder. Estudos: EXP-9
+(`research/analogs_study.py` · `results/exp9_analogs.json`), EXP-10/11 (`research/opportunity_engine_study.py` ·
+`results/exp10_engine.json`), debate em `research/DEBATE_REESTRUTURACAO.md`.
+
+### EXP-9 — banco de analogias (5.464 dias, 2012→2026, KNN K=60, pesos pré-registrados)
+
+Snapshot 2026-12-16 (dataset QA'd): close 44.038 · dd_ATH −64,7% · 436d da máxima · dd365 −54,6% ·
+dist EMA20/50/100/200 = −12,8/−25,9/−33,2/−37,3% · RSI-D 27,2 · RSI-W 22,5 · ADX 45 · ATR 5,79% ·
+vol30 81% · F&G 6 (7d +1 · 30d −4) · MVRV 0,901 · NUPL −0,11 · regime BEAR · estabilização false
+(12-16; ativa no live em 12-17).
+
+Estados como o atual (K=60): mediana 7d −2,4% · 30d −0,8% · 90d −9,7% (11,7% pos) · **180d −18,4%
+(20% pos)** · **365d +44,3% (71,7% pos, q25 −19,1)** · mdd180 mediano −27,6% (pior −56,7%).
+Análogos dominantes: 2014-09/10 (f365 −24..−36% — caso PERDEDOR honesto), 2022-06 (f365 +13..+61),
+2018-11-28 (+74%). Classes: dd≤−55&F&G≤15&RSI<45&abaixo-EMA200 (n=97): −15,9/+49,5; com estabilização
+(n=60): +36,7/+65,1; dd≤−60+estabilização (n=876): **+47,7/+123,2, mdd −9,2, 94% pos, OOS +75,2**;
+MVRV<1&dd≤−50 (n=662): +59,3/+97,4, 99,1% pos; dur≥300d: +52/+134.
+Custo de esperar: estabilização custa ~0,4% (dias mediana 1-2); esperar +20% custa +21,9% de entrada
+(74-126d) — o custo do ESPERAR é maior que o do COMPRAR cedo, desde que em tranches.
+Red flags dos perdedores: bear "grinding" sem capitulação final (vol 74 vs 87; dd −70 vs −78).
+
+### EXP-10 — níveis calibrados (mediana 180d monotônica; FACTORES ON vs OFF)
+
+Níveis (FULL 2012+ / n): ALERTA_RISCO −15,6% 365d (n=120; 45,8% pos) < AGUARDAR_EXTRA +17,1% (124) <
+NORMAL +65,4% (3.427) < BOA +164,8% (437; OOS +13,3% — amostra pequena) ≈ FORTE +127,2% (435; OOS
++99,4%) ≈ EXCEPCIONAL +123,2% (876; OOS +75,2%; mdd −9,2; 94% pos). Especificação final no app:
+EXCEPCIONAL = dd≤−65 ou dd≤−60+stabil · FORTE = dd≤−50 (com ou sem stabil) · BOA = dd≤−40+stabil ·
+AGUARDAR = dd>−20 & distE50>+20 & F&G≥55 · ALERTA = choque (roc7≤−10 & vol30≥85 & !stabil) ou
+euforia-pós-crash (F&G≥75 & distE50≥+25). F&G e MVRV: contexto, nunca gate.
+
+### EXP-11 — políticas (mesmo capital R$3k/mês, fee 0,2%) e veredicto
+
+| Política | DEV 18-22 | OOS 23-26 | FULL 18-26 | LONG 2012+ | dd FULL |
+|---|---|---|---|---|---|
+| P0 DCA100 | 16,511 | 2,832 | 19,343 | 6.019 | −74,7 |
+| P1 ACUMULA-1 (réplica 19,984 ✓) | 14,673 | 2,794 | 19,984 | 4.176 | −69,1 |
+| **P2 escada por níveis** | 17,279 | 2,812 | **21,661** | 5.080 | −70,1 |
+| P3 adaptativo (mult por nível) | 18,738 | **2,844** | 22,001 | 6.111 | −71,3 |
+| P4 guard de venda | 14,817 | 2,794 | 20,145 | 4.477 | −69,1 |
+| **P5 = P3+guard (modo opcional)** | **18,964** | **2,844** | **22,248** | **6.520** | −71,3 |
+
+Critérios pré-registrados: BTC ≥ P1 em FULL e OOS + dd ≥ P1−2pp. **P2 adotado como default**
+(passa em tudo). P5: melhor BTC em TODAS as janelas e o único modo a vencer o DCA puro na janela
+longa (6.520 vs 6.019), mas **viola a tolerância de dd por 0,2pp** (−71,3 vs −69,1−2,0) → modo
+OPCIONAL (toggle), desvio divulgado na UI. Guard EXP-11 adotado no motor (bloqueia SELL PARCIAL em
+BOA/FORTE/EXCEPCIONAL — nunca realizar em zona de acumulação; topos reais continuam vendíveis).
+Mult por nível (P5): 2,0/1,5/1,25/1,0/0,6/0,8 — autofinanciado pela reserva.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |
