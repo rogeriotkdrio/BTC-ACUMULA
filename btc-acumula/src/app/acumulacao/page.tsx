@@ -200,7 +200,7 @@ function OnchainPanel() {
             {row("SOPR (gasto com lucro?)", v.sopr, (x) => fmtNum(x, 2), "< 1 = gastos no prejuízo")}
             {row("Realized Price (custo médio on-chain)", v.realizedPriceUsd, (x) => fmtUsd(x, 0), "preço < RP = mercado no prejuízo agregado")}
             {row("Hashrate da rede", v.hashrateEhs, (x) => `${fmtNum(x, 0)} EH/s`, "segurança da rede — não é sinal de preço")}
-            {row("Dificuldade de mineração", v.difficulty, (x) => fmtNum(x, 2))}
+            {row("Dificuldade de mineração", v.difficulty, (x) => `${fmtNum(x / 1e12, 2)} T`)}
           </ul>
         </>
       )}
