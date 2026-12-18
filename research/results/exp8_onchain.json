@@ -1,0 +1,252 @@
+{
+ "metric": "MVRV (CapMVRVCur, Coin Metrics community)",
+ "threshold": 2.5,
+ "series": {
+  "start": "2010-07-18",
+  "end": "2026-05-23",
+  "days": 5789
+ },
+ "antecedence": {
+  "2013-11-30": {
+   "first_cross": "2013-02-09",
+   "days_before_top": 294,
+   "mvrv_at_top": 5.06423911
+  },
+  "2017-12-17": {
+   "first_cross": "2017-01-04",
+   "days_before_top": 347,
+   "mvrv_at_top": 4.25193445
+  },
+  "2021-04-13": {
+   "first_cross": "2020-11-17",
+   "days_before_top": 147,
+   "mvrv_at_top": 3.43453079
+  },
+  "2021-11-08": {
+   "first_cross": "2020-11-17",
+   "days_before_top": 356,
+   "mvrv_at_top": 2.854649564891
+  },
+  "2025-10-06": {
+   "first_cross": "2024-11-11",
+   "days_before_top": 329,
+   "mvrv_at_top": 2.287145426879909
+  }
+ },
+ "episodes": {
+  "count": 22,
+  "true_alarms": 7,
+  "false_alarm_rate": 0.682,
+  "detail": [
+   {
+    "start": "2010-07-18",
+    "mvrv_at_signal": 146.0383322,
+    "maxDD_180d": -0.4112,
+    "maxUp_180d": 3.6713,
+    "true_alarm": true
+   },
+   {
+    "start": "2011-04-12",
+    "mvrv_at_signal": 2.6961135,
+    "maxDD_180d": 0.0,
+    "maxUp_180d": 32.7016,
+    "true_alarm": false
+   },
+   {
+    "start": "2013-02-09",
+    "mvrv_at_signal": 2.57029343,
+    "maxDD_180d": 0.0,
+    "maxUp_180d": 8.7196,
+    "true_alarm": false
+   },
+   {
+    "start": "2013-04-18",
+    "mvrv_at_signal": 2.78425484,
+    "maxDD_180d": -0.3893,
+    "maxUp_180d": 0.4189,
+    "true_alarm": true
+   },
+   {
+    "start": "2013-05-10",
+    "mvrv_at_signal": 2.54554421,
+    "maxDD_180d": -0.4363,
+    "maxUp_180d": 1.2364,
+    "true_alarm": true
+   },
+   {
+    "start": "2013-10-18",
+    "mvrv_at_signal": 2.52745724,
+    "maxDD_180d": 0.0,
+    "maxUp_180d": 6.4288,
+    "true_alarm": false
+   },
+   {
+    "start": "2017-01-04",
+    "mvrv_at_signal": 2.55770131,
+    "maxDD_180d": -0.3051,
+    "maxUp_180d": 1.6216,
+    "true_alarm": true
+   },
+   {
+    "start": "2017-03-02",
+    "mvrv_at_signal": 2.53571034,
+    "maxDD_180d": -0.2596,
+    "maxUp_180d": 2.6427,
+    "true_alarm": false
+   },
+   {
+    "start": "2017-05-01",
+    "mvrv_at_signal": 2.52560356,
+    "maxDD_180d": 0.0,
+    "maxUp_180d": 3.1966,
+    "true_alarm": false
+   },
+   {
+    "start": "2017-07-20",
+    "mvrv_at_signal": 2.98008325,
+    "maxDD_180d": -0.1068,
+    "maxUp_180d": 5.9551,
+    "true_alarm": false
+   },
+   {
+    "start": "2017-09-30",
+    "mvrv_at_signal": 2.54204123,
+    "maxDD_180d": -0.0272,
+    "maxUp_180d": 3.5312,
+    "true_alarm": false
+   },
+   {
+    "start": "2019-06-26",
+    "mvrv_at_signal": 2.57176389,
+    "maxDD_180d": -0.4862,
+    "maxUp_180d": 0.0,
+    "true_alarm": true
+   },
+   {
+    "start": "2020-11-17",
+    "mvrv_at_signal": 2.51738625,
+    "maxDD_180d": -0.0328,
+    "maxUp_180d": 2.5881,
+    "true_alarm": false
+   },
+   {
+    "start": "2020-11-30",
+    "mvrv_at_signal": 2.63721867,
+    "maxDD_180d": -0.0815,
+    "maxUp_180d": 2.2264,
+    "true_alarm": false
+   },
+   {
+    "start": "2020-12-16",
+    "mvrv_at_signal": 2.70395115,
+    "maxDD_180d": 0.0,
+    "maxUp_180d": 1.9688,
+    "true_alarm": false
+   },
+   {
+    "start": "2021-09-06",
+    "mvrv_at_signal": 2.51931377876,
+    "maxDD_180d": -0.3352,
+    "maxUp_180d": 0.2831,
+    "true_alarm": true
+   },
+   {
+    "start": "2021-10-06",
+    "mvrv_at_signal": 2.572944325306,
+    "maxDD_180d": -0.3685,
+    "maxUp_180d": 0.2187,
+    "true_alarm": true
+   },
+   {
+    "start": "2024-02-28",
+    "mvrv_at_signal": 2.578804516452,
+    "maxDD_180d": -0.13,
+    "maxUp_180d": 0.17,
+    "true_alarm": false
+   },
+   {
+    "start": "2024-03-25",
+    "mvrv_at_signal": 2.531973278125,
+    "maxDD_180d": -0.2313,
+    "maxUp_180d": 0.0239,
+    "true_alarm": false
+   },
+   {
+    "start": "2024-04-08",
+    "mvrv_at_signal": 2.52594267686,
+    "maxDD_180d": -0.2492,
+    "maxUp_180d": 0.0,
+    "true_alarm": false
+   },
+   {
+    "start": "2024-11-11",
+    "mvrv_at_signal": 2.614736204421691,
+    "maxDD_180d": -0.1408,
+    "maxUp_180d": 0.1942,
+    "true_alarm": false
+   },
+   {
+    "start": "2025-01-21",
+    "mvrv_at_signal": 2.518858900509325,
+    "maxDD_180d": -0.2796,
+    "maxUp_180d": 0.131,
+    "true_alarm": false
+   }
+  ]
+ },
+ "band_vs_buyhold": {
+  "full": {
+   "band_full": 4311350.47,
+   "band_partial": 44109804.27,
+   "buy_hold": 8925893127.8,
+   "band_vs_bh_pct": -100.0,
+   "partial_vs_bh_pct": -99.5,
+   "band_maxDD": -0.6575,
+   "bh_maxDD": -0.9275,
+   "final_state": {
+    "usd": 10943530.97,
+    "btc": 432.86780264
+   }
+  },
+  "oos2018": {
+   "band_full": 264670.72,
+   "band_partial": 112919.8,
+   "buy_hold": 56904.45,
+   "band_vs_bh_pct": 365.1,
+   "partial_vs_bh_pct": 98.4,
+   "band_maxDD": -0.3549,
+   "bh_maxDD": null,
+   "final_state": {
+    "usd": 28542.1,
+    "btc": 1.101251
+   }
+  },
+  "oos2021": {
+   "band_full": 27877.05,
+   "band_partial": 21334.0,
+   "buy_hold": 26078.3,
+   "band_vs_bh_pct": 6.9,
+   "partial_vs_bh_pct": -18.2,
+   "band_maxDD": -0.3549,
+   "bh_maxDD": null,
+   "final_state": {
+    "usd": 8484.63,
+    "btc": 0.16770285
+   }
+  }
+ },
+ "coverage": {
+  "days_above_2.5": 1037,
+  "frac_days": 0.179,
+  "last_day_above_2.5": "2025-01-21",
+  "max_mvrv_2025": 2.519,
+  "longest_dry_days": 1064
+ },
+ "criteria": {
+  "a_antecedencia": true,
+  "b_falsos_alarmes": false,
+  "c_vs_buyhold": false,
+  "d_cobertura": true
+ },
+ "verdict": "REPROVADO"
+}

@@ -65,6 +65,16 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   validado no ciclo real (2021-05, 2025-11, 2026-02).
 - RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
 
+## Dados on-chain (camada informativa)
+- `src/lib/market/onchain.ts`: coleta diária com cache local (IndexedDB) e fallback silencioso.
+- Fontes: Coin Metrics Community (MVRV/PriceUSD, CC BY-NC), BGeometrics (Z-Score, NUPL, SOPR,
+  Realized Price — máx. 1×/dia, 15 req/dia, ~7d de atraso), mempool.space (hashrate/dificuldade);
+  Kote Charts = metodologia apenas. Nenhuma fonte paga.
+- Painel na Acumulação ao lado do F&G com rótulos fixos: euforia (MVRV ≥ 2,5 / NUPL ≥ 0,7) =
+  "contexto, não venda"; preço < realized price = "reforça o DCA". Atribuição exibida no card.
+- **Nada é ligado ao motor**: critério de decisão exige aprovação no teste EXP-8
+  (`docs/comite/RELATORIO_FINAL.md` — MVRV ≥ 2,5 REPROVADO em 2026-12-18).
+
 ## DCA quantitativo (estudo §12)
 - Reserva de oportunidade é **autofinanciada** (desviar renda custou −19,5% a −25% BTC em 9 anos).
 - `lumpPlan()` (Acumulação): capital extra hoje ⇒ lump sum, EXCETO entrada em BEAR/dd profundo ⇒ 3 parcelas.

@@ -10,6 +10,7 @@ import { useMarket } from "@/context/market";
 import { accumulationAdvice, marketIntelligence } from "@/lib/engine/explore";
 import { accumulationOpportunity, DEPTH_TIERS, dynamicDcaSuggestion } from "@/lib/engine/strategy";
 import { fmtBrl, fmtBtc, fmtDate, fmtNum, fmtPct, fmtUsd, parseNum, todayIso, uid } from "@/lib/format";
+import { ONCHAIN_ATTRIBUTION, ONCHAIN_DECISION_NOTE, onchainContextLabel, refreshOnchain, type OnchainSnapshot, type OnchainValue } from "@/lib/market/onchain";
 import { computePosition, valuate } from "@/lib/portfolio";
 import { computeFeatures } from "@/lib/indicators";
 import { goalProgress, lumpPlan, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
@@ -20,6 +21,7 @@ export default function AccumulationPage() {
     <>
       <Advice />
       <Opportunity />
+      <OnchainPanel />
       <LumpSumCard />
       <Planning />
       <Reserve />
@@ -134,6 +136,79 @@ function Opportunity() {
       <p className="mt-2 text-[10px] text-muted">
         Medianas históricas (research/drawdown_study.py, 2010-2026). Análise informativa — NUNCA ordem de compra ou venda.
         Idade do ciclo e profundidade nunca são motivos de venda; reforços sempre em tranches (mediana de −21% nos 90d seguintes).
+      </p>
+    </Card>
+  );
+}
+
+function fmtDay(iso?: string) {
+  if (!iso) return "";
+  const p = iso.split("-");
+  return p.length === 3 ? `${p[2]}/${p[1]}` : iso;
+}
+
+/** Painel on-chain — CAMADA EXCLUSIVAMENTE INFORMATIVA (orientação 2026-12-17). */
+function OnchainPanel() {
+  const [snap, setSnap] = useState<OnchainSnapshot | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const run = () => refreshOnchain().then((s) => alive && setSnap(s));
+    run();
+    const t = setInterval(run, 6 * 60 * 60 * 1000); // re-checa a cada 6h — o gate diário (TTL 24h) decide se busca
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, []);
+  const v = snap?.values ?? {};
+  const n = Object.keys(v).length;
+  const ctx = onchainContextLabel(snap);
+  const row = (label: string, x?: OnchainValue, fmt?: (x: number) => string, note?: string) => (
+    <li className="flex items-baseline justify-between gap-2 py-1.5">
+      <span className="text-[12px]">
+        {label}
+        {x && <span className="ml-1 text-[10px] text-muted">{fmtDay(x.date)}{x.stale ? " · cache" : ""}</span>}
+      </span>
+      <span className="text-right">
+        <span className="block text-[12px] font-bold">{x ? fmt?.(x.value) ?? String(x.value) : "—"}</span>
+        {note && <span className="block text-[10px] font-normal text-muted">{note}</span>}
+      </span>
+    </li>
+  );
+  const tone = ctx?.kind === "euforia" ? "red" : ctx?.kind === "prejuizo" ? "green" : "gray";
+  return (
+    <Card delay={35}>
+      <Title right={<Badge tone="gray">contexto</Badge>}>On-chain (informativo)</Title>
+      <p className="text-xs text-muted">
+        Capitalização realizada (custo médio dos UTXOs) e rede — leitura de ciclo histórico ao lado do F&amp;G. Nada aqui dispara
+        venda, altera a recomendação de compra integral ou cancela o aporte-base.
+      </p>
+      {n === 0 ? (
+        <Empty>On-chain indisponível agora — as fontes não responderam e nada é inventado. Nova tentativa automática no próximo ciclo (fallback silencioso).</Empty>
+      ) : (
+        <>
+          {ctx && (
+            <div className="mt-2 rounded-2xl bg-card2 p-3">
+              <Badge tone={tone}>{ctx.kind === "euforia" ? "atenção" : ctx.kind === "prejuizo" ? "acumulador" : "neutro"}</Badge>
+              <p className="mt-1.5 text-sm font-bold">{ctx.text}</p>
+            </div>
+          )}
+          <ul className="mt-2 divide-y divide-line">
+            {row("MVRV (preço ÷ custo médio)", v.mvrv, (x) => fmtNum(x, 2), "≥ 2,5 = euforia histórica — topo 2025: 2,29")}
+            {row("MVRV Z-Score", v.mvrvZ, (x) => fmtNum(x, 2))}
+            {row("NUPL (lucro não realizado)", v.nupl, (x) => fmtNum(x, 2), "≥ 0,7 = euforia histórica")}
+            {row("SOPR (gasto com lucro?)", v.sopr, (x) => fmtNum(x, 2), "< 1 = gastos no prejuízo")}
+            {row("Realized Price (custo médio on-chain)", v.realizedPriceUsd, (x) => fmtUsd(x, 0), "preço < RP = mercado no prejuízo agregado")}
+            {row("Hashrate da rede", v.hashrateEhs, (x) => `${fmtNum(x, 0)} EH/s`, "segurança da rede — não é sinal de preço")}
+            {row("Dificuldade de mineração", v.difficulty, (x) => fmtNum(x, 2))}
+          </ul>
+        </>
+      )}
+      <p className="mt-2 text-[10px] text-muted">{ONCHAIN_DECISION_NOTE}</p>
+      <p className="mt-1 text-[10px] text-muted">{ONCHAIN_ATTRIBUTION}</p>
+      <p className="mt-1 text-[10px] text-muted">
+        BGeometrics tem ~7 dias de atraso e limite de 15 req/dia: atualiza no máximo 1×/dia, sempre via cache local; falha = último
+        valor salvo (marcado &ldquo;cache&rdquo;).
       </p>
     </Card>
   );
