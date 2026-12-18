@@ -24,7 +24,7 @@ import type { Candle, Regime } from "../types";
 import { fac, layer, type Check, type Factor } from "./util";
 import { detectRegime, type RegimeResult } from "./regime";
 import { recent, type Features } from "../indicators";
-import { assessFromFeatures, buyAttractivenessScore, type OpportunityAssessment, type OpportunityLevel } from "./opportunity";
+import { assessFromFeatures, buyAttractivenessScore, buyScoreParts, BUY_BASE, type OpportunityAssessment, type OpportunityLevel } from "./opportunity";
 
 /** Datas dos halvings (UTC). Idade do ciclo = dias desde o último halving anterior ao candle. */
 export const HALVINGS_UTC = [
@@ -154,6 +154,10 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const volHi = opp ? opp.vol30 >= 80 : false;
   const euphoria = fng !== null && fng >= 75 && dist >= 25;
   const buyScore = buyAttractivenessScore(opp?.level ?? null, { stabil, capitulation: capRoute, volHi, euphoria });
+  // CAMADA DE EXIBIÇÃO = a MESMA aritmética do score oficial (auditoria EXP-15): a soma dos
+  // fatores abaixo É o buyScore — fim da divergência "Score 100,0" × "88/100" (a versão antiga
+  // alocava pesos que somavam menos que o score quando um modulador estava inativo).
+  const mods = buyScoreParts({ stabil, capitulation: capRoute, volHi, euphoria });
   const buyChecks: Check[] = [];
   if (opp) {
     for (const f of opp.factors) buyChecks.push({ label: `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`, ok: true });
@@ -168,13 +172,14 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   }
   // camada de exibição: alocação proporcional do score (o cabeçalho mostra o MESMO número)
   const buyLayer = layer(
-    buyScore && buyScore > 0
+    opp !== null && buyScore !== null && buyScore > 0
       ? [
-          fac("dd", "Profundidade do drawdown vs máxima histórica", 45, (buyScore * 0.45) / 45),
-          fac("stabil", "Estabilização de preço (RSI↑ e fechamento↑)", 20, stabil ? (buyScore * 0.2) / 20 : 0),
-          fac("cap", "Capitulação aguda (RSI≤25 em dd≥50%)", 12, capRoute ? (buyScore * 0.12) / 12 : 0),
-          fac("vol", "Volatilidade de capitulação (vol30 ≥ 80%)", 8, volHi ? (buyScore * 0.08) / 8 : 0),
-          fac("fng", "Medo no índice real (contexto, nunca gate)", 15, (buyScore * 0.15) / 15),
+          fac("nivel", `Nível do motor de oportunidade: ${opp.label} (base)`, 90, (opp ? BUY_BASE[opp.level] : 0) / 90),
+          fac("estabil", "Estabilização de preço (RSI↑ e fechamento↑)", 5, stabil ? 1 : 0),
+          fac("capitul", "Capitulação aguda (RSI≤25 em dd≥50%)", 3, capRoute ? 1 : 0),
+          fac("volcapit", "Volatilidade de capitulação (vol30 ≥ 80%)", 2, volHi ? 1 : 0),
+          // fator NEGATIVO (desconto) — construído direto: fac() limita frac a [0,1]
+          { key: "euforia", label: "Desconto por euforia (F&G ≥ 75 e +25% sobre EMA50)", points: mods.euphoria, max: 10 },
         ]
       : [],
   );

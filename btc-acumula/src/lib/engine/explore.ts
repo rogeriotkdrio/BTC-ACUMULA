@@ -188,15 +188,17 @@ export interface LayerState {
 }
 
 /** Estado de cada camada (1D decisão, 4H/1H contexto de leitura) + resultado. */
-export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: string } {
+export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: string; resBadge: string; resCaption: string } {
   if (!a.ready || !a.evaluation) {
     return {
       layers: [
-        { tf: "DIÁRIO", role: "Decisão", text: "SEM DADOS", tone: "gray" },
-        { tf: "4H", role: "Contexto", text: "SEM DADOS", tone: "gray" },
-        { tf: "1H", role: "Contexto", text: "SEM DADOS", tone: "gray" },
+        { tf: "DIÁRIO", role: "Decisão · candle diário fechado", text: "SEM DADOS", tone: "gray" },
+        { tf: "4H", role: "Contexto · não decide", text: "SEM DADOS", tone: "gray" },
+        { tf: "1H", role: "Contexto · não decide", text: "SEM DADOS", tone: "gray" },
       ],
       result: "INDISPONÍVEL",
+      resBadge: "—",
+      resCaption: "sem dados de mercado — nada é inventado",
     };
   }
   const s = a.evaluation.strat;
@@ -229,13 +231,13 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
     { tf: "DIÁRIO", role: "Decisão", text: dailyText, tone: dailyTone },
     {
       tf: "4H",
-      role: "Contexto",
+      role: "Contexto · não decide",
       text: above4 ? "Preço acima da EMA50 (4H)" : "Preço abaixo da EMA50 (4H)",
       tone: above4 ? "green" : "orange",
     },
     {
       tf: "1H",
-      role: "Contexto",
+      role: "Contexto · não decide",
       text: above1 ? "Preço acima da EMA50 (1H)" : "Preço abaixo da EMA50 (1H)",
       tone: above1 ? "green" : "orange",
     },
@@ -250,7 +252,29 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
   else if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") result = "ALERTA ESTRUTURAL ATIVO";
   else if (a.partialStatus === "SELL PARCIAL SUGERIDO") result = "SELL PARCIAL SUGERIDO";
   else if (a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO") result = "MONITORANDO ENFRAQUECIMENTO";
-  return { layers, result };
+  const resBadge =
+    a.buyStatus === "OPORTUNIDADE EXCEPCIONAL" ? "EXCEPCIONAL"
+    : a.buyStatus === "OPORTUNIDADE FORTE" ? "FORTE"
+    : a.buyStatus === "OPORTUNIDADE DE COMPRA" ? "COMPRA"
+    : a.buyStatus === "DCA NORMAL" ? "DCA NORMAL"
+    : a.buyStatus === "CAUTELA — SEM COMPRA EXTRA" ? "CAUTELA"
+    : a.buyStatus === "AGUARDAR COMPRAS EXTRAS" ? "AGUARDAR"
+    : a.partialStatus === "SELL PARCIAL SUGERIDO" ? "PARCIAL 15%"
+    : a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "ALERTA"
+    : a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO" ? "MONITORANDO"
+    : "AGUARDAR";
+  const resCaption =
+    a.buyStatus === "OPORTUNIDADE EXCEPCIONAL" ? "acumular em tranches — aporte integral + escada da reserva"
+    : a.buyStatus === "OPORTUNIDADE FORTE" ? "acumular em tranches — pacing com teto mensal"
+    : a.buyStatus === "OPORTUNIDADE DE COMPRA" ? "janela favorável — componha com o aporte do mês"
+    : a.buyStatus === "DCA NORMAL" ? "manter o plano integral; reserva preservada"
+    : a.buyStatus === "CAUTELA — SEM COMPRA EXTRA" ? "sem compra extra — o aporte-base segue (regra A)"
+    : a.buyStatus === "AGUARDAR COMPRAS EXTRAS" ? "mercado caro — aporte integral, extras desligados"
+    : a.partialStatus === "SELL PARCIAL SUGERIDO" ? "exaustão parabólica confirmada — núcleo permanece"
+    : a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "realização mínima em parcelas — nunca venda total"
+    : a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO" ? "sinais iniciais, sem confirmação"
+    : "sem sinal dominante — manter o plano de aportes";
+  return { layers, result, resBadge, resCaption };
 }
 
 export interface StrategyAdvice {

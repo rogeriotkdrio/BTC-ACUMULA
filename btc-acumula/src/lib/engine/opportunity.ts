@@ -130,7 +130,10 @@ export const BUY_BASE: Record<OpportunityLevel, number> = {
   NORMAL: 45,
   BOA: 65,
   FORTE: 85,
-  EXCEPCIONAL: 96,
+  // 90 (não 96): base + moduladores máximos (+5 estabilização, +3 capitulação, +2 vol) = 100
+  // EXATOS, sem clamp — a camada de exibição passa a somar o score oficial ponto a ponto
+  // (auditoria EXP-15: elimina a divergência "Score 100,0" × "88/100" do painel técnico).
+  EXCEPCIONAL: 90,
 };
 
 export interface BuyScoreInput {
@@ -148,6 +151,17 @@ export function buyAttractivenessScore(level: OpportunityLevel | null, x: BuySco
   if (x.volHi) s += 2;
   if (x.euphoria) s -= 10;
   return Math.max(0, Math.min(100, Math.round(s)));
+}
+
+/** Decomposição oficial do score (cada item com evidência própria) — usada pela camada de exibição
+ *  para que a soma dos fatores seja IGUAL ao score (auditoria EXP-15). */
+export function buyScoreParts(x: BuyScoreInput): { stabil: number; capitulation: number; volHi: number; euphoria: number } {
+  return {
+    stabil: x.stabil ? 5 : 0,
+    capitulation: x.capitulation ? 3 : 0,
+    volHi: x.volHi ? 2 : 0,
+    euphoria: x.euphoria ? -10 : 0,
+  };
 }
 
 /** Estabilização de preço (RSI↑ e fechamento↑) — a confirmação com evidência (§11/§12). */

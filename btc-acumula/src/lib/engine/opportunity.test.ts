@@ -3,7 +3,7 @@
  * Especificação idêntica ao estudo research/opportunity_engine_study.py.
  */
 import { describe, expect, it } from "vitest";
-import { adaptiveMonthly, classifyOpportunity, isStabilizing, LEVEL_MULT, type OpportunityInput } from "./opportunity";
+import { adaptiveMonthly, BUY_BASE, classifyOpportunity, isStabilizing, LEVEL_MULT, buyScoreParts, type OpportunityInput } from "./opportunity";
 
 const base: OpportunityInput = {
   ddAth: -15,
@@ -95,6 +95,22 @@ describe("classifyOpportunity — níveis calibrados no EXP-10", () => {
   it("REGRAS INVIOLÁVEIS: em ALERTA_RISCO o aporte-base segue (verdict nunca cancela DCA)", () => {
     const o = classifyOpportunity({ ...base, ddAth: -30, roc7: -12, vol30: 90, regime: "BEAR", rsi: 33, rsiPrev: 38, close: 47000, closePrev: 50000 });
     expect(o.verdict).toContain("NUNCA é cancelado");
+  });
+});
+
+describe("BUY_BASE e decomposição (auditoria EXP-15)", () => {
+  it("bases em ordem crescente e EXCEPCIONAL = 90 para que base + moduladores = 100 exatos", () => {
+    expect(BUY_BASE.ALERTA_RISCO).toBeLessThan(BUY_BASE.AGUARDAR_EXTRA);
+    expect(BUY_BASE.AGUARDAR_EXTRA).toBeLessThan(BUY_BASE.NORMAL);
+    expect(BUY_BASE.NORMAL).toBeLessThan(65); // BOA = 65
+    expect((BUY_BASE as unknown as Record<string, number>).BOA).toBe(65);
+    expect(BUY_BASE.FORTE).toBeLessThan(BUY_BASE.EXCEPCIONAL);
+    expect(BUY_BASE.EXCEPCIONAL).toBe(90);
+    for (const L of ["ALERTA_RISCO", "AGUARDAR_EXTRA", "NORMAL", "BOA", "FORTE", "EXCEPCIONAL"] as const) {
+      const parts = buyScoreParts({ stabil: true, capitulation: true, volHi: true, euphoria: false });
+      const total = BUY_BASE[L] + parts.stabil + parts.capitulation + parts.volHi;
+      expect(total).toBeLessThanOrEqual(100); // nenhum estado passa de 100 sem clamp
+    }
   });
 });
 

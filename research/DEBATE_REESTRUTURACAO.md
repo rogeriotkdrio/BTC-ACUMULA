@@ -227,3 +227,40 @@ curta (2-3 linhas), 4 indicadores visuais (365d / positivos / MDD180 / amostras 
 do EXP-10) e seção recolhível "Entenda o cenário" com veredito completo, execução, BEAR_NOTE,
 riscos, o-que-mudaria-o-veredito e fatores. Zero alteração em cálculos, scores, critérios ou
 recomendações (testes 104/104 incluem guardas estáticas do texto do Regime e da estrutura do card).
+
+---
+
+# CONTINUAÇÃO 4 — auditoria do painel "Detalhes técnicos" (2026-12-19)
+
+**Usuário**: Score 100,0 no topo × 88/100 na decomposição; "+92,3%" e "+123%" parecem de grupos
+diferentes; "Condições obrigatórias" mistura fatores, estatísticas e alertas; texto concatenado
+"OPORTUNIDADE EXCEPCIONAL — ACUMULAR EM TRANCHES" polui; contexto 1D/4H/1H pouco diferenciado.
+
+**Agente 5 (auditoria) — origem exata do 100 vs 88**: o cabeçalho do painel técnico mostrava
+`buy.score` = score OFICIAL (base EXCEPCIONAL 96 + estabilização 5 + vol 2 = 103 → clamp 100);
+a "camada de exibição" antiga alocava pesos PROPORCIONAIS ao score, mas zerava os pesos dos
+moduladores INATIVOS sem redistribuir: com capitulação inativa (RSI 27 > 25), a soma ficava
+45+20+0+8+15 = **88**. Dois números para a mesma pontuação — exatamente o que o usuário vedou.
+
+**Correção estrutural (sem inventar número)**: base EXCEPCIONAL 96 → **90**, para que
+base + moduladores máximos (+5 +3 +2) = **100 exatos, sem clamp**; a camada de exibição agora
+REPLICA a aritmética oficial fator a fator (nível/base 90 · estabilização 5 · capitulação 3 ·
+vol 2 · euforia −10 como fator negativo). A soma dos fatores É o score — testado em todos os
+cenários (`layer.score === buy.score`). Monotonicidade dos níveis preservada (45 < 65 < 85 < 90).
+
+**Agente 4 — grupos de comparação identificados**: +92,3% (tabela de profundidades) = TODOS os
+903 dias da faixa −70..−60 (drawdown_study.py); +123,2% (veredito EXCEPCIONAL) = SUBGRUPO de 876
+dias com dd≤−60 E estabilização (EXP-10 Parte B). Nota explicativa com as amostras adicionada ao
+card do Motor — os números continuam corretos, agora com origem declarada.
+
+**Agente 6 — organização**: "Condições obrigatórias" renomeado — na aba BUY virou dois blocos
+separados (Fatores favoráveis à acumulação / Fatores de cautela); em PARCIAL/TOPO virou
+"Condições do setup (obrigatórias)" + "Contexto (não pontua)". Papéis das camadas relabelados
+("Decisão · candle diário fechado" / "Contexto · não decide") + nota explícita de que 4H/1H não
+alteram o motor. "Resultado" (texto concatenado gigante) substituído por bloco visual: badge do
+estado + legenda curta + nota de contexto. Cabeçalho agora exibe "Score oficial: N/100".
+
+**Verificação de mesma execução**: Resumo, Camadas, Inteligência e painel técnico derivam da
+MESMA avaliação (`AnalysisResult.evaluation` — um único `analyze()` por render; `Evaluation`
+expondo os mesmos objetos `strat.buy/partial/top`) — sem estado duplicado nem cache divergente;
+status exibidos = status reais (buyStatus/partialStatus/topStatus do motor).
