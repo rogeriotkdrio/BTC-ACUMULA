@@ -24,6 +24,7 @@ import type { Candle, Regime } from "../types";
 import { fac, layer, type Check, type Factor } from "./util";
 import { detectRegime, type RegimeResult } from "./regime";
 import type { Features } from "../indicators";
+import { assessFromFeatures, LEVEL_LABEL, type OpportunityAssessment } from "./opportunity";
 
 /** Datas dos halvings (UTC). Idade do ciclo = dias desde o último halving anterior ao candle. */
 export const HALVINGS_UTC = [
@@ -108,6 +109,8 @@ export interface StrategyEval {
   buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; capitulation: boolean };
   partial: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; fraction: number };
   top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean };
+  /** Motor de oportunidade ACUMULA-2 (EXP-10) no mesmo candle */
+  opp: OpportunityAssessment | null;
 }
 
 /** Avaliação da estratégia no candle DIÁRIO fechado de índice i (somente passado). */
@@ -124,6 +127,8 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   if ([rsi, dist, dd, ddAth, close].some((v) => Number.isNaN(v))) return null;
   const cycleAge = halvingAgeAt(d.candles[i].closeTime);
   const pi = piRatioAt(d, i);
+  // Motor de oportunidade ACUMULA-2 (missão 2026-12-18; calibrado no EXP-10)
+  const opp = assessFromFeatures(d, i, fng, regime.regime, ddAth);
 
   // ---------------- BUY — janela de acumulação (regime intacto + sobrevenda) ----------------
   const regimeOkBuy = C.dip.regimeOk.includes(regime.regime);
@@ -173,12 +178,19 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const rsiOkP = rsi > C.para.rsi;
   const isBull = regime.regime === "BULL";
   const paraConfirmed = isBull && ageOkP && distOk && rsiOkP;
+  // GUARD EXP-11 (validado em research/opportunity_engine_study.py): NUNCA realizar posição
+  // em zona historicamente de acumulação (BOA/FORTE/EXCEPCIONAL) — a venda fica bloqueada
+  // e o estado vira "exaustão em formação" (alerta, não ordem). Regra do usuário: análise de
+  // oportunidade ANTES de qualquer sugestão de redução.
+  const oppBlocksSell = opp !== null && (opp.level === "BOA" || opp.level === "FORTE" || opp.level === "EXCEPCIONAL");
+  const partialEffective = paraConfirmed && !oppBlocksSell;
   const partialChecks: Check[] = [
     { label: `Regime BULL (realização só em alta — nunca em queda)`, ok: isBull },
     { label: `Idade do ciclo > ${C.para.minCycleAgeDays}d pós-halving (${cycleAge ?? "—"}d)`, ok: ageOkP },
     { label: `Preço > +${C.para.distEma50Pct}% da EMA50 (esticamento parabólico)`, ok: distOk },
     { label: `RSI diário > ${C.para.rsi} (momentum em exaustão)`, ok: rsiOkP },
   ];
+  if (paraConfirmed && oppBlocksSell) partialChecks.push({ label: `Guard de acumulação: nível ${opp!.label} ativo — realização bloqueada (EXP-11: guard melhorou BTC em todas as janelas)`, ok: false });
   const partialLayer = layer([
     fac("dist", "Extensão sobre a EMA50", 35, (dist - C.para.distEma50Pct * 0.6) / (C.para.distEma50Pct * 1.6)),
     fac("rsi", "RSI diário em zona de exaustão", 35, (rsi - C.para.rsi * 0.8) / (C.para.rsi * 0.4)),
@@ -189,12 +201,14 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
     score: partialLayer.score,
     layer: partialLayer,
     checks: partialChecks,
-    action: paraConfirmed
-      ? `SELL PARCIAL SUGERIDO — realizar ${C.para.sellFraction * 100}% da posição (caixa volta à reserva de oportunidade)`
-      : isBull && ageOkP && (distOk || rsiOkP)
-        ? "EXAUSTÃO EM FORMAÇÃO — monitorando"
-        : "Sem setup de realização (manter posição)",
-    confirmed: paraConfirmed,
+    action: paraConfirmed && oppBlocksSell
+      ? `EXAUSTÃO detectada, mas o guard de acumulação bloqueia realização: o preço segue em zona historicamente de acumulação (${opp!.label}) — manter posição e continuar o DCA (EXP-11)`
+      : paraConfirmed
+        ? `SELL PARCIAL SUGERIDO — realizar ${C.para.sellFraction * 100}% da posição (caixa volta à reserva de oportunidade)`
+        : isBull && ageOkP && (distOk || rsiOkP)
+          ? "EXAUSTÃO EM FORMAÇÃO — monitorando"
+          : "Sem setup de realização (manter posição)",
+    confirmed: partialEffective,
     fraction: C.para.sellFraction,
   };
 
@@ -231,7 +245,7 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
     confirmed: topConfirmed,
   };
 
-  return { regime, cycleAge, dd365: dd, ddAth, distE50: dist, rsi, fng, piRatio: pi, buy, partial, top };
+  return { regime, cycleAge, dd365: dd, ddAth, distE50: dist, rsi, fng, piRatio: pi, buy, partial, top, opp };
 }
 
 /**

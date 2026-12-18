@@ -1,0 +1,110 @@
+# DEBATE DOS AGENTES — REESTRUTURAÇÃO ACUMULA-2 (missão 2026-12-18)
+
+Seis perspectivas independentes, confrontadas com os estudos EXP-9 (`research/analogs_study.py`),
+EXP-10/11 (`research/opportunity_engine_study.py`) e os estudos anteriores (§8b, §11, §12).
+Nenhuma conclusão foi aceita sem evidência numérica; os desacordos ficam registrados.
+
+---
+
+## Agente 1 — Acumulador agressivo (a tese da convicção)
+
+**Tese**: dd −64,7%, F&G 6 (mínimo do ciclo), RSI 27, MVRV 0,90, NUPL −0,11 — esta é a zona de
+maior acumulação por unidade de capital já mapeada. O app defensivo ("aguardar confirmação")
+custa caro: esperar o preço confirmar +20% levou 74-126 dias nos análogos e a entrada ficou
+~21,9% mais cara (EXP-9).
+
+**Evidência que sustenta**: classe dd≤−60+estabilização: +123% em 365d, mdd180 −9,2%, 94% positivos
+(n=876, OOS +75,2%). MVRV<1 & dd≤−50: 99,1% positivos em 365d (n=662). Custo de esperar ≈ 0,4%
+(só a estabilização) vs assimetria da recuperação (+123% mediana).
+**Contra-argumento aceito (Agente 2)**: a mediana de 180d dos análogos é NEGATIVA (−18,4%) —
+agressividade só com pacing (tranches + teto mensal), nunca de uma vez. **Veredicto compartilhado**:
+FORTE/EXCEPCIONAL com tranches — adotado como default do motor.
+
+## Agente 2 — Risco de comprar cedo demais
+
+**Tese**: os estados como o atual continuam caindo no curto prazo na mediana; comprar tudo hoje
+é estatisticamente inferior a escalonar.
+
+**Evidência**: KNN K=60: 7d −2,4% · 30d −0,8% · 90d −9,7% · **180d −18,4% (só 20% positivos)** ·
+365d +44,3% (71,7% positivos) · mdd180 mediano −27,6% (pior −56,7%). Os análogos mais próximos são
+**2014-09/10** (que seguiu caindo ~4 meses e ainda perdeu −24 a −36% em 365d) e 2022-06 (fundo real
+só em 2022-11). Classe bear_curto: f180 −19,2%. MAE90 das compras extras: −21% mediano.
+**Contra-argumento aceito (Agente 1)**: o horizonte do acumulador é o ciclo, não 90 dias; 365d
+positivo em 72-94% dos casos. **Veredicto compartilhado**: entrar agora, em tranches mensais com
+teto = 1 aporte; nunca lump; MAE divulgado no painel.
+
+## Agente 3 — Indicadores técnicos e on-chain
+
+**Tese**: nenhum indicador isolado decide; confluência sim.
+
+**Evidência EXP-10 (fatores, mediana 365d ON vs OFF)**: estabilização melhora tudo (dd≤−60+stab:
++123 vs dd≤−50 sem +119 — e melhora o RISCO: mdd −9,2 vs −14,5); capitulação RSI≤25: +66,3% (n=61);
+F&G≤8 é RUIM (+29,1% vs +84,1%) — F&G continua proibido de liberar tranche (coerente com §12);
+regime BEAR piora 180d (4,0 vs 38,6) mas 365d segue +57,3%. Vol30 alta nos ganhadores (87 vs 74).
+On-chain: MVRV<1 & dd≤−50 é a classe mais consistente (99,1% pos365) — mas por fidelidade ao gate
+EXP-8 (MVRV ≥ 2,5 REPROVADO como critério em 2026-12-18), MVRV entra só como CONTEXTO no painel;
+registro como candidato a EXP-8b no futuro.
+**Veredicto compartilhado**: fatores do motor = profundidade, estabilização, capitulação, vol,
+momentum; F&G e MVRV = contexto exibido, nunca gate.
+
+## Agente 4 — História e analogias
+
+**Tese**: comparar só preço/percentual engana; o banco multidimensional conta a história real.
+
+**Evidência**: os 60 estados mais parecidos com 2026-12-16 são dominados por 2014-09/10, 2022-06/07
+e 2018-11. Depois deles: mediana −2,4% em 7d → −18,4% em 180d → **+44,3% em 365d**. A red flag dos
+perdedores: "grinding" de bear SEM capitulação final (vol mediana 74 vs 87 dos ganhadores; dd −70
+vs −78). Achado estrutural: os topos de MVRV declinam (5,06→4,25→3,43→2,85→2,29) — limiares fixos
+de euforia tendem a nunca mais disparar; limiar adaptativo seria exigência para qualquer futuro
+critério de venda por on-chain. **Veredicto compartilhado**: banco de analogias EMBUTIDO no app
+(5.464 dias) para o usuário ver as situações comparáveis e o que aconteceu — inclusive os erros.
+
+## Agente 5 — Auditoria de cálculos, dados e implementação
+
+**Achados e correções**:
+1. **Réplica exata** da política vigente (P1 = 19,984 BTC FULL = final_numbers.json ✓) — o backtest
+   do EXP-10 parte da mesma base;
+2. **Bug de sinal no critério pré-registrado de dd** (dd negativo; "≤ +2pp" aceitava qualquer
+   profundidade) — corrigido para `dd ≥ dd_P1 − 2pp`; consequência honesta: **P5 viola a tolerância
+   de dd por 0,2 p.p.** (−71,3 vs −71,1 permitido) — registrado como critério NÃO batido e divulgado;
+3. Sem lookahead: retornos futuros via `shift(-h)` (métrica, não feature); features usam cummax/
+   rolling só com passado; decisões no fechamento do dia i com dados ≤ i (mesma convenção do app);
+4. Taxas 0,2% por perna aplicadas; reserva contabilizada no patrimônio (sem "dinheiro parado
+   invisível" — lição §10);
+5. Banco embutido no app: 352 KB TS (5.464 dias) — page-split da Acumulação, gzip ~70-80 KB;
+   aceitável para app pessoal; fonte = dataset QA'd + alternative.me + espelho Coin Metrics;
+6. Guard EXP-11 verificado nos testes de SELL PARCIAL: nos cenários de exaustão parabólica
+   (dd raso) o guard não interfere; interfere só em dd≤−40, como especificado.
+
+## Agente 6 — Gestão de capital (DCA, reserva, venda)
+
+**Tese**: DCA é o núcleo; a reserva é a ferramenta de reforço; venda é exceção seletiva.
+
+**Evidência**: P2 (escada por níveis + ACUMULA-1) **passa em TODOS os critérios pré-registrados**
+(FULL 21,661 BTC vs 19,984 · OOS 2,812 vs 2,794 · dd −70,1 vs −69,1 = −1,0pp) → **default adotado**.
+P3/P5 (mult adaptativo por nível, autofinanciado): mais BTC em todas as janelas (FULL 22,001/22,248 ·
+OOS 2,844 · LONG 2012+ 6.111/6.520 vs DCA puro 6.019 — **primeira política a vencer o DCA integral
+na janela longa**) → modo OPCIONAL no app (toggle), com o desvio de dd (−2,2pp) divulgado na UI.
+Guard EXP-11 (não realizar em BOA/FORTE/EXCEPCIONAL): P4/P5 ≥ P1 em todas as janelas; bloqueia as
+vendas que o usuário chamou de prematuras **sem** eliminar SELL PARCIAL em topos reais.
+AGUARDAR_EXTRA (0,6× anti-FOMO) e ALERTA_RISCO (0,8×, DCA continua) completam a gestão.
+**Veredicto compartilhado**: adotar.
+
+---
+
+## SÍNTESE — decisões implementadas (ACUMULA-2)
+
+| # | Decisão | Evidência |
+|---|---|---|
+| 1 | Motor de oportunidade com 6 níveis (EXCEPCIONAL/FORTE/BOA/NORMAL/AGUARDAR/ALERTA), fatores pro/contra com evidência, riscos e custo de esperar exibidos | EXP-10 Parte B (mediana 180d monotônica; reforços +123..+165% vs +65% NORMAL) |
+| 2 | FORTE = todo dd≤−50 (com ou sem estabilização); EXCEPCIONAL = dd≤−65 ou dd≤−60+estabilização | classes dd≤−50 com/sem stab (+119/+133% 365d; 86%/79% pos) |
+| 3 | Banco de analogias no app (KNN K=40, 5.464 dias, top-8 + piores + agregados 7/30/90/180/365/mdd180) | EXP-9 |
+| 4 | Guard de venda: SELL PARCIAL bloqueado em BOA/FORTE/EXCEPCIONAL (vira "exaustão em formação") | EXP-11 (P4/P5 ≥ P1 em todas as janelas) |
+| 5 | Aporte adaptativo por nível (P5) como modo OPCIONAL (toggle existente), autofinanciado | EXP-10 Parte C (22,2 vs 20,0 FULL; único a vencer DCA no LONG; dd +2,2pp divulgado) |
+| 6 | Escada da reserva mantida com teto mensal; tranche liberada em FORTE/EXCEPCIONAL | P2 (critério limpo) |
+| 7 | F&G e MVRV/NUPL permanecem CONTEXTO (nunca gate); on-chain segue gate EXP-8 | §12 + EXP-8 |
+| 8 | Filosofia da UI: pergunta central muda para "existe oportunidade interessante?" com os DOIS riscos exibidos | missão §4 + EXP-9 custo de esperar |
+
+**O que NÃO mudou** (e por quê): aporte-base nunca cancelado (regra A); SELL TOPO/alerta estrutural
+só perto das máximas (§11); vendas por idade do ciclo/dd profundo/regime BULL quebrado continuam
+proibidas (custos medidos −5,5% BTC); DCA integral é o default; nada de ordens reais.
