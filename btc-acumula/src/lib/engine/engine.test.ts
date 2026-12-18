@@ -266,11 +266,23 @@ describe("compra dirigida por regime (evidência study2)", () => {
     expect(intel.factors.length).toBeGreaterThan(2);
   });
 
-  it("EXP-14 (guarda estática): a aba Regime não afirma mais que RSI<30 em BEAR 'não tem vantagem' sem nuance", () => {
+  it("EXP-14/16 (guarda estática): aba Regime separa as 3 dimensões, cita fontes com n e não trata amostra pequena como certeza", () => {
     const mercado = readFileSync(join(process.cwd(), "src/app/mercado/page.tsx"), "utf8");
     expect(mercado.includes("não tem vantagem estatística")).toBe(false);
     expect(mercado.includes("EXP-14")).toBe(true);
-    expect(mercado.includes("não impedimento de compra")).toBe(true);
+    expect(mercado.includes("não impedimento de acumulação")).toBe(true);
+    expect(mercado.includes("Análise histórica e critérios")).toBe(true); // seção recolhível
+    expect(mercado.includes("não previsão")).toBe(true); // medianas de grupo ≠ previsão
+    // auditoria EXP-16: todo número citado carrega n (incl. o +38,6% antes sem fonte registrada)
+    expect(mercado.includes("+38,6%")).toBe(true);
+    expect(mercado.includes("n=3.743")).toBe(true);
+    expect(mercado.includes("n=86")).toBe(true);
+    expect(mercado.includes("amostra pequena")).toBe(true); // n=6 não vira certeza estatística
+    expect(mercado.includes("Decisão operacional do motor")).toBe(true); // dimensão 3 explícita
+    // string concatenada morta eliminada na origem
+    const explore = readFileSync(join(process.cwd(), "src/lib/engine/explore.ts"), "utf8");
+    expect(explore.includes("ACUMULAR EM TRANCHES")).toBe(false);
+    expect(explore.includes("let result =")).toBe(false);
   });
 
   it("cenário da contradição (dd −64,7% · RSI 27 · BEAR · sem estabilização): FORTE confirmado com score ≥ 80 — antes era score 29/MONITORANDO", () => {

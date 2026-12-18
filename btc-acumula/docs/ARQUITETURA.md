@@ -73,6 +73,10 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
 - `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
   em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- **Seção Regime em 3 dimensões (EXP-16)**: Contexto (regime + 3 critérios) · Evidências
+  históricas (tiles com n e caveat OOS; raso em BEAR = amostra pequena 2025-26, n=6 completo) ·
+  Motor (atratividade + decisão operacional = buy.action, fonte única); recolhível "Análise
+  histórica e critérios"; layerStates.result (string concatenada morta) removido.
 - **Score único no painel técnico (EXP-15)**: base EXCEPCIONAL 90 ⇒ base+moduladores = 100 exatos;
   camada BUY replica a aritmética oficial (soma dos fatores = score, testado); "Contexto · não
   decide" nos 4H/1H; fatores favoráveis/cautela separados; grupos de comparação (+92,3% faixa ×

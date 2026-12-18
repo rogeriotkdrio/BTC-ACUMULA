@@ -187,8 +187,8 @@ export interface LayerState {
   tone: Tone;
 }
 
-/** Estado de cada camada (1D decisão, 4H/1H contexto de leitura) + resultado. */
-export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: string; resBadge: string; resCaption: string } {
+/** Estado de cada camada (1D decisão, 4H/1H contexto de leitura) + decisão do motor (badge/legenda). */
+export function layerStates(a: AnalysisResult): { layers: LayerState[]; resBadge: string; resCaption: string } {
   if (!a.ready || !a.evaluation) {
     return {
       layers: [
@@ -196,7 +196,6 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
         { tf: "4H", role: "Contexto · não decide", text: "SEM DADOS", tone: "gray" },
         { tf: "1H", role: "Contexto · não decide", text: "SEM DADOS", tone: "gray" },
       ],
-      result: "INDISPONÍVEL",
       resBadge: "—",
       resCaption: "sem dados de mercado — nada é inventado",
     };
@@ -242,16 +241,6 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
       tone: above1 ? "green" : "orange",
     },
   ];
-  let result = "AGUARDAR";
-  if (a.buyStatus === "OPORTUNIDADE EXCEPCIONAL") result = "OPORTUNIDADE EXCEPCIONAL — ACUMULAR EM TRANCHES";
-  else if (a.buyStatus === "OPORTUNIDADE FORTE") result = "OPORTUNIDADE FORTE — ACUMULAR EM TRANCHES";
-  else if (a.buyStatus === "OPORTUNIDADE DE COMPRA") result = "OPORTUNIDADE DE COMPRA";
-  else if (a.buyStatus === "DCA NORMAL") result = "DCA NORMAL";
-  else if (a.buyStatus === "CAUTELA — SEM COMPRA EXTRA") result = "CAUTELA — DCA CONTINUA";
-  else if (a.buyStatus === "AGUARDAR COMPRAS EXTRAS") result = "AGUARDAR COMPRAS EXTRAS";
-  else if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") result = "ALERTA ESTRUTURAL ATIVO";
-  else if (a.partialStatus === "SELL PARCIAL SUGERIDO") result = "SELL PARCIAL SUGERIDO";
-  else if (a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO") result = "MONITORANDO ENFRAQUECIMENTO";
   const resBadge =
     a.buyStatus === "OPORTUNIDADE EXCEPCIONAL" ? "EXCEPCIONAL"
     : a.buyStatus === "OPORTUNIDADE FORTE" ? "FORTE"
@@ -274,7 +263,7 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
     : a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "realização mínima em parcelas — nunca venda total"
     : a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO" ? "sinais iniciais, sem confirmação"
     : "sem sinal dominante — manter o plano de aportes";
-  return { layers, result, resBadge, resCaption };
+  return { layers, resBadge, resCaption };
 }
 
 export interface StrategyAdvice {
