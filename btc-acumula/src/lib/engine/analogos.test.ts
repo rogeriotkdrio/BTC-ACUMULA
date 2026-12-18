@@ -39,10 +39,13 @@ describe("findAnalogues (matching KNN)", () => {
     vol: 81,
   };
 
-  it("devolve K análogos ordenados por distância crescente", () => {
+  it("devolve K análogos ordenados por distância crescente e SEM auto-matching (últimos 45 dias fora)", () => {
     const r = findAnalogues(hoje, 40);
     expect(r.top).toHaveLength(40);
     for (let i = 1; i < r.top.length; i++) expect(r.top[i].dist!).toBeGreaterThanOrEqual(r.top[i - 1].dist!);
+    const cutoff = new Date("2026-12-16");
+    cutoff.setDate(cutoff.getDate() - 45);
+    for (const x of r.top) expect(new Date(x.date).getTime()).toBeLessThan(cutoff.getTime());
   });
 
   it("agregados completos e honestos (7/30/90/180/365 + mdd180)", () => {
