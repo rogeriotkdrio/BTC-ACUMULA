@@ -19,6 +19,9 @@ import { accumulationOpportunity, DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UT
 import { lumpPlan, reserveLadder } from "../planning";
 import { buyAttractivenessScore, classifyOpportunity } from "./opportunity";
 import { accumulationMetrics, maxDrawdown, recordSnapshot } from "../portfolio";
+import { marketIntelligence } from "./explore";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DEFAULT_SETTINGS } from "../types";
 
 const run = (name: string) => {
@@ -56,7 +59,7 @@ describe("integridade dos eventos (cooldowns e filtros obrigatórios)", () => {
         const ev = evaluateAt(r.ctx, e.t)!;
         if (e.kind === "BUY_DIP") expect(ev.buy.confirmed).toBe(true);
         if (e.kind === "SELL_PARCIAL") expect(ev.partial.checks.every((c) => c.ok)).toBe(true);
-        if (e.kind === "SELL_TOP") expect(ev.top.checks.every((c) => c.ok)).toBe(true);
+        if (e.kind === "SELL_TOP") expect(ev.top.checks.filter((c) => !c.label.includes("CONTEXTO") && !c.label.includes("não obrigatório")).every((c) => c.ok)).toBe(true);
       }
     }
   });
@@ -127,6 +130,72 @@ describe("problema #1 do usuário: correções em bull não são topo de ciclo",
     expect(ev.strat.ddAth).toBeLessThanOrEqual(-40);
     expect(ev.top.confirmed).toBe(false); // regra nova: dd profundo nunca sugere venda
     expect(ev.top.checks.find((c) => c.label.includes("máximas"))!.ok).toBe(false);
+  });
+});
+
+describe("coerência de scores — EXP-13 (missão continuidade 2026-12-19)", () => {
+  it("REGRA 1: drawdown profundo NÃO gera SELL TOPO elevado por idade do ciclo — score é 0, bloqueado", () => {
+    for (const name of ["bear", "capitulationCrash"]) {
+      const r = get(name);
+      const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
+      expect(ev.strat.ddAth).toBeLessThanOrEqual(-40);
+      expect(ev.top.score).toBe(0); // 0 — não 20, não 100: dd/idade/regime não pontuam
+      expect(ev.top.blocked).toBe(true);
+      expect(ev.top.confirmed).toBe(false);
+      // nenhum fator de venda ativo fora da zona de máximas
+      expect(ev.top.layer.factors.every((f) => f.points === 0)).toBe(true);
+    }
+  });
+
+  it("REGRA 2: perda do regime BULL isolada não é sinal de topo (sem distribuição/exaustão, score 0)", () => {
+    const r = get("bear");
+    const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
+    expect(ev.regime.regime).toBe("BEAR"); // regime quebrado
+    expect(ev.strat.cycleAge ?? 0).toBeGreaterThan(STRATEGY_CONFIG.top.minCycleAgeDays); // ciclo avançado
+    expect(ev.top.score).toBe(0); // mesmo assim: SEM pontos de topo
+    expect(ev.top.confirmed).toBe(false);
+  });
+
+  it("REGRA 3: oportunidade de acumulação não é contradita por venda baseada nos mesmos fatores", () => {
+    let checked = false;
+    for (const name of Object.keys(SCENARIOS)) {
+      const r = get(name);
+      const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
+      if (ev.strat.opp && (ev.strat.opp.level === "FORTE" || ev.strat.opp.level === "EXCEPCIONAL")) {
+        expect(ev.top.score).toBe(0);
+        expect(ev.top.confirmed).toBe(false);
+        const a = analyze({ h1: generateHourly(SCENARIOS[name]), h4: to4h(generateHourly(SCENARIOS[name])), d: toDaily(generateHourly(SCENARIOS[name])), w: toWeekly(toDaily(generateHourly(SCENARIOS[name]))) });
+        const intel = marketIntelligence(a);
+        expect(["ALERTA ESTRUTURAL — CICLO AVANÇADO ROMPIDO", "EXAUSTÃO PARABÓLICA — REALIZAÇÃO PARCIAL"]).not.toContain(intel.label);
+        checked = true;
+      }
+    }
+    expect(checked).toBe(true);
+  });
+
+  it("REGRA 4: SELL PARCIAL sem evidência independente pontua 0 (idade do ciclo não pontua)", () => {
+    const r = get("bear");
+    const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
+    expect(ev.partial.confirmed).toBe(false);
+    expect(ev.partial.score).toBe(0); // antes: 20 por idade — sem setup real = 0
+    expect(ev.partial.layer.factors.every((f) => f.points === 0)).toBe(true);
+  });
+
+  it("REGRA 5: FONTE ÚNICA — Resumo e painel técnico leem o MESMO top.score (nenhum cálculo duplicado)", () => {
+    // guarda estática: effScore (cálculo duplicado que causou 20 vs 100) é proibido em todo o src
+    const files = ["src/components/engine.tsx", "src/lib/engine/engine.ts", "src/lib/engine/strategy.ts", "src/lib/engine/explore.ts"];
+    for (const f of files) {
+      const content = readFileSync(join(process.cwd(), f), "utf8");
+      expect(content.includes("effScore")).toBe(false);
+    }
+    // e o Resumo exibe exatamente o score oficial do motor
+    const engineTsx = readFileSync(join(process.cwd(), "src/components/engine.tsx"), "utf8");
+    expect(engineTsx).toContain("score={ev.top.score}");
+    expect(engineTsx).toContain("score={ev.buy.score}");
+    expect(engineTsx).toContain("score={ev.partial.score}");
+    const r = get("bear");
+    const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
+    expect(ev.top.score).toBe(ev.strat.top.score); // mesma avaliação oficial
   });
 });
 

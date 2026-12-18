@@ -1,0 +1,49 @@
+{
+ "old_alert": {
+  "n": 76,
+  "f180": 29.0,
+  "f365": -19.4,
+  "f180_oos": 29.0,
+  "f365_oos": -19.4,
+  "pos180_pct": 59.2
+ },
+ "new_alert": {
+  "n": 44,
+  "f180": 9.0,
+  "f365": -6.9,
+  "f180_oos": 9.6,
+  "f365_oos": -6.8,
+  "pos180_pct": 61.4
+ },
+ "sem_alerta": {
+  "n": 5300,
+  "f180": 33.0,
+  "f365": 88.1,
+  "f180_oos": 10.9,
+  "f365_oos": 41.7,
+  "pos180_pct": 63.2
+ },
+ "old_in_deep_dd": {
+  "n": 1463,
+  "f180": 17.3,
+  "f365": 64.7,
+  "f180_oos": 25.7,
+  "f365_oos": 64.3,
+  "pos180_pct": 55.3
+ },
+ "contradiction_days": 1463,
+ "new_in_accum": 0,
+ "b_ok": false,
+ "c_ok": true,
+ "snapshot": {
+  "date": "2026-12-16",
+  "dd_ath": -64.7,
+  "gate_perto_maximas": false,
+  "distrib": false,
+  "break20": false,
+  "macd_hist": 176.0,
+  "div_bear": false,
+  "pi_ratio": 0.503,
+  "fng": 6
+ }
+}

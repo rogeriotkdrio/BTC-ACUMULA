@@ -453,6 +453,23 @@ provada: a camada BUY antiga era moldada por tendência (fator regime 30 pts zer
 - Coerência total: Inteligência de mercado, Camadas, Resumo, Estratégia de compras, notificações e
   Configurações derivam do MESMO objeto (opp) — texto stale "F&G≤25 libera tranche" removido.
 
+## 16. SELL TOPO/SELL PARCIAL por evidência independente + fonte única (missão coerência 2026-12-19)
+
+Divergência 20 vs 100 entre abas: o Resumo exibia effScore (patch) e o painel técnico o score bruto
+antigo (dd 40 + regime 35 + idade 25). EXP-13 (`research/exp13_top_study.py` · `results/exp13_top.json`):
+o score antigo ficou elevado em **1.463 dias dentro de zona de acumulação** (mediana 365d subsequente
++64,7%) — dd profundo/idade/regime mediam ACUMULAÇÃO, não topo. Redesign:
+- SELL TOPO: pré-condição de ZONA (dd_ATH > −25; fora dela score = 0 por construção) + fatores
+  independentes: distribuição 40 (lowerHighs/quebra de fundo), exaustão 30 (MACD negativo/divergência
+  bearish confirmada), PI-cycle 15 (≥ 0,95), F&G 15 (contexto). Idade e regime = contexto sem pontos;
+  regime quebrado permanece como CONDIÇÃO combinada (nunca isolada). confirmed exige distribuição ≥ 0,6
+  E exaustão ≥ 0,5 (SELL TOPO muito mais estrito). Alerta novo: n=44, f180 +9,0% vs base +33,0%.
+- SELL PARCIAL: idade removida dos fatores (só evidência de exaustão pontua) — sem setup real = 0.
+- Fonte única: `top.score`/`top.blocked` em todas as abas; effScore eliminado (teste estático impede
+  reintrodução). Testes de coerência: dd profundo → score 0/bloqueado; regime quebrado isolado → 0;
+  nível FORTE/EXCEPCIONAL → topo 0 e Inteligência nunca alerta venda; Resumo/painel técnico leem o
+  mesmo score oficial.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

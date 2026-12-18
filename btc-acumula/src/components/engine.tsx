@@ -71,14 +71,14 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
     );
   }
   const ev = a.evaluation;
-  const topBlocked = ev.top.effScore < ev.top.score;
+  const topBlocked = ev.top.blocked;
   return (
     <Card delay={180}>
       <Title right={<Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "orange" : "yellow"}>{ev.regime.label} · contexto de risco, não impedimento</Badge>}>Resumo da estratégia</Title>
       <div className="space-y-3">
         <ScoreBar label="BUY SCORE · atratividade de acumulação (ACUMULA-2)" score={ev.buy.score} tone="bg-up" />
         <ScoreBar label="SELL PARCIAL" score={ev.partial.score} tone="bg-btc" />
-        <ScoreBar label={topBlocked ? "SELL TOPO (bloqueado — dd profundo vira acumulação)" : "SELL TOPO"} score={ev.top.effScore} tone="bg-down" />
+        <ScoreBar label={topBlocked ? "SELL TOPO (BLOQUEADO — sem investigação de topo fora da zona de máximas)" : "SELL TOPO"} score={ev.top.score} tone="bg-down" />
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Badge tone={statusTone(a.buyStatus)}>BUY: {a.buyStatus}</Badge>

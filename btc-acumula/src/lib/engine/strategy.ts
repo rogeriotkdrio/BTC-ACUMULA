@@ -23,7 +23,7 @@
 import type { Candle, Regime } from "../types";
 import { fac, layer, type Check, type Factor } from "./util";
 import { detectRegime, type RegimeResult } from "./regime";
-import type { Features } from "../indicators";
+import { recent, type Features } from "../indicators";
 import { assessFromFeatures, buyAttractivenessScore, type OpportunityAssessment, type OpportunityLevel } from "./opportunity";
 
 /** Datas dos halvings (UTC). Idade do ciclo = dias desde o último halving anterior ao candle. */
@@ -115,7 +115,7 @@ export interface StrategyEval {
   piRatio: number | null;
   buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; capitulation: boolean; dip: boolean };
   partial: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; fraction: number };
-  top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; effScore: number };
+  top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; blocked: boolean };
   /** Motor de oportunidade ACUMULA-2 (EXP-10) no mesmo candle */
   opp: OpportunityAssessment | null;
 }
@@ -214,11 +214,12 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   ];
   if (paraConfirmed && oppBlocksSell) partialChecks.push({ label: `Guard de acumulação: nível ${opp!.label} ativo — realização bloqueada (EXP-11: guard melhorou BTC em todas as janelas)`, ok: false });
   const partialLayer = layer([
-    fac("dist", "Extensão sobre a EMA50", 35, (dist - C.para.distEma50Pct * 0.6) / (C.para.distEma50Pct * 1.6)),
-    fac("rsi", "RSI diário em zona de exaustão", 35, (rsi - C.para.rsi * 0.8) / (C.para.rsi * 0.4)),
-    fac("age", "Idade avançada do ciclo", 20, ageOkP ? 1 : Math.max(0, (cycleAge ?? 0) / C.para.minCycleAgeDays)),
+    fac("dist", "Extensão sobre a EMA50", 45, (dist - C.para.distEma50Pct * 0.6) / (C.para.distEma50Pct * 1.6)),
+    fac("rsi", "RSI diário em zona de exaustão", 45, (rsi - C.para.rsi * 0.8) / (C.para.rsi * 0.4)),
     fac("fng", "Ganância (contexto)", 10, fng !== null ? Math.max(0, (fng - 55) / 45) : 0),
   ]);
+  // Idade do ciclo é GATE (contexto da advisory), nunca fator de pontuação — EXP-13:
+  // pontos por idade geravam score residual sem evidência independente (ex.: 20 numa zona EXCEPCIONAL).
   const partial = {
     score: partialLayer.score,
     layer: partialLayer,
@@ -234,40 +235,62 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
     fraction: C.para.sellFraction,
   };
 
-  // ---------------- SELL TOPO — alerta estrutural (advisory) — SENSÍVEL À PROFUNDIDADE ----------------
-  // Regra nova (estudo drawdown_study.py): o alerta SÓ pode sugerir redução com preço PERTO
-  // das máximas (dd_ATH > −25%). Em drawdown profundo, romper o regime BULL NÃO é motivo de
-  // venda (vender custou −5,5% BTC) — vira contexto de acumulação. Idade do ciclo sozinha
-  // NUNCA reduz posição.
+  // ---------------- SELL TOPO — evidência INDEPENDENTE de formação de topo (EXP-13) ----------------
+  // O score antigo somava pontos POR drawdown (40), idade (25) e quebra de regime (35): o
+  // EXP-13 mostrou 1.463 dias com score elevado DENTRO de zona de acumulação (mediana 365d
+  // subsequente +64,7%) — esses fatores medem zona de acumulação, não topo. Agora:
+  //   · pré-condição de ZONA (gate, não fator): preço perto das máximas (dd_ATH > −25%);
+  //   · fatores independentes: distribuição (estrutura rolando), exaustão de momentum
+  //     (MACD negativo / divergência bearish confirmada), zona de PI-cycle, F&G (contexto);
+  //   · fora da zona o score é 0 por construção — nunca elevado por dd/idade/regime;
+  //   · confirmed exige evidência de distribuição E exaustão (SELL TOPO muito mais estrito).
   const ageOkT = cycleAge !== null && cycleAge > C.top.minCycleAgeDays;
   const shallowOk = ddAth > C.top.shallowAbove;
   const regimeBroken = regime.regime !== "BULL";
-  const topConfirmed = ageOkT && shallowOk && regimeBroken;
+  const distributionFrac = shallowOk
+    ? Math.min(1, (recent(d.structure.lowerHigh, i, 10) ? 0.6 : 0) + (d.structure.breakDown[i] ? 0.4 : 0))
+    : 0;
+  const exhaustFrac = shallowOk
+    ? Math.min(1, (d.macdHist[i] < 0 ? 0.5 : 0) + (recent(d.div.bearRegular, i, 12) ? 0.5 : 0))
+    : 0;
+  const piFrac = pi === null ? 0 : pi >= 1 ? 1 : pi >= 0.95 ? 0.5 : 0;
+  const fngTopFrac = fng !== null ? (fng >= 75 ? 1 : fng >= 65 ? 0.4 : 0) : 0;
+  const topConfirmed = ageOkT && shallowOk && regimeBroken && distributionFrac >= 0.6 && exhaustFrac >= 0.5;
+  const topBlocked = !shallowOk && ddAth <= -40;
   const topChecks: Check[] = [
-    { label: `Idade do ciclo > ${C.top.minCycleAgeDays}d (ciclo avançado)`, ok: ageOkT },
-    { label: `Preço perto das máximas: dd_ATH > ${C.top.shallowAbove}% (${ddAth.toFixed(0)}%) — em queda profunda NÃO se vende`, ok: shallowOk },
-    { label: "Regime ≠ BULL (estrutura de alta quebrada)", ok: regimeBroken },
+    { label: `Preço perto das máximas: dd_ATH > ${C.top.shallowAbove}% (${ddAth.toFixed(0)}%) — pré-condição de zona; em dd profundo topo NEM é investigado`, ok: shallowOk },
+    { label: "Distribuição: estrutura rolando perto das máximas (lower highs / quebra de fundo)", ok: distributionFrac >= 0.6 },
+    { label: "Exaustão de momentum: MACD negativo ou divergência bearish confirmada", ok: exhaustFrac >= 0.5 },
+    { label: `Zona histórica de PI-cycle: SMA111/2×SMA350 = ${pi === null ? "—" : pi.toFixed(2)} (reforço — não obrigatório)`, ok: piFrac >= 0.5 },
+    { label: `F&G ${fng === null ? "—" : fng} (reforço — não obrigatório; ganância ≥ 65)`, ok: fngTopFrac >= 0.4 },
+    { label: `Idade do ciclo ${cycleAge ?? "—"}d (CONTEXTO — não pontua; EXP-13)`, ok: ageOkT },
+    { label: `Regime ${regime.regime} (CONTEXTO — não pontua; EXP-13: quebra em dd profundo era acumulação, f365 +64,7%)`, ok: regimeBroken },
   ];
-  const topLayer = layer([
-    fac("dd", "Drawdown desde a máxima", 40, Math.min(1, -dd / 40)),
-    fac("regime", "Regime fora de BULL", 35, regimeBroken ? 1 : 0),
-    fac("age", "Idade do ciclo", 25, ageOkT ? 1 : Math.max(0, (cycleAge ?? 0) / C.top.minCycleAgeDays)),
-  ]);
+  const topLayer = layer(
+    shallowOk
+      ? [
+          fac("distrib", "Distribuição perto das máximas", 40, distributionFrac),
+          fac("exaust", "Exaustão de momentum (MACD/divergência)", 30, exhaustFrac),
+          fac("pi", "Zona de PI-cycle", 15, piFrac),
+          fac("fng", "Ganância (contexto)", 15, fngTopFrac),
+        ]
+      : [],
+  );
   const top = {
     score: topLayer.score,
-    // score EFETIVO exibido no Resumo: o alerta só tem efeito perto das máximas — em dd profundo
-    // ele é estruturalmente bloqueado (modo acumulação), e o número exibido reflete isso (EXP-12)
-    effScore: Math.round(topLayer.score * (topConfirmed ? 1 : shallowOk ? 0.6 : 0.2)),
     layer: topLayer,
     checks: topChecks,
     action: topConfirmed
-      ? "ALERTA ESTRUTURAL ATIVO — ciclo avançado rompido com preço ainda perto das máximas. Núcleo permanece; realização máxima em parcelas pequenas; reentrada quando regime voltar a BULL acima da EMA200 (ou RSI < 45)"
-      : regimeBroken && ageOkT && !shallowOk
-        ? `DRAWDOWN PROFUNDO (${ddAth.toFixed(0)}% da máxima): NÃO vender — foco em acumulação escalonada (ver Motor de oportunidade)`
-        : regimeBroken && ageOkT
-          ? "ESTRUTURA EM DETERIORAÇÃO — monitorando quebra"
-          : "Sem alerta estrutural",
+      ? "ALERTA ESTRUTURAL ATIVO — evidência independente de formação de topo (distribuição + exaustão de momentum) com preço perto das máximas. Núcleo permanece; realização máxima em parcelas pequenas; reentrada quando a evidência se reverter"
+      : topBlocked
+        ? `SELL TOPO BLOQUEADO — drawdown de ${(-ddAth).toFixed(0)}% da máxima: risco de queda aqui é CONTEXTO DE ACUMULAÇÃO, não sinal de topo (EXP-13: mediana 365d +64,7% nas situações que o score antigo tratava como topo)`
+        : shallowOk
+          ? "Zona de topo monitorada, mas SEM evidência independente suficiente (exige distribuição + exaustão)"
+          : regimeBroken && ageOkT
+            ? "Estrutura de alta quebrada — contexto registrado; sem investigação de topo fora da zona de máximas"
+            : "Sem evidência de formação de topo",
     confirmed: topConfirmed,
+    blocked: topBlocked,
   };
 
   return { regime, cycleAge, dd365: dd, ddAth, distE50: dist, rsi, fng, piRatio: pi, buy, partial, top, opp };
