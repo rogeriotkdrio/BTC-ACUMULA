@@ -11,7 +11,8 @@ import { accumulationAdvice, marketIntelligence } from "@/lib/engine/explore";
 import { accumulationOpportunity, DEPTH_TIERS, dynamicDcaSuggestion } from "@/lib/engine/strategy";
 import { fmtBrl, fmtBtc, fmtDate, fmtNum, fmtPct, fmtUsd, parseNum, todayIso, uid } from "@/lib/format";
 import { computePosition, valuate } from "@/lib/portfolio";
-import { goalProgress, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
+import { computeFeatures } from "@/lib/indicators";
+import { goalProgress, lumpPlan, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
 import type { Goal, JournalEntry, ReserveEntry } from "@/lib/types";
 
 export default function AccumulationPage() {
@@ -19,6 +20,7 @@ export default function AccumulationPage() {
     <>
       <Advice />
       <Opportunity />
+      <LumpSumCard />
       <Planning />
       <Reserve />
       <Simulator />
@@ -75,7 +77,17 @@ function Opportunity() {
   const ev = m.analysis.evaluation;
   if (!ev) return null;
   const st = ev.strat;
-  const opp = accumulationOpportunity(st.ddAth, m.analysis.fng, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance);
+  // estabilização de preço (RSI↑ e fechamento↑) no último candle diário FECHADO — a confirmação com evidência (§11/§12)
+  const stabil = useMemo(() => {
+    const closed = m.candles.d.filter((c) => c.closeTime <= m.now);
+    if (closed.length < 62) return false;
+    const F = computeFeatures(closed);
+    const n = F.close.length;
+    return F.rsi[n - 1] > F.rsi[n - 2] && F.close[n - 1] > F.close[n - 2];
+  }, [m.candles.d, m.now]);
+  const opp = accumulationOpportunity(st.ddAth, m.analysis.fng, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance, stabil);
+  const h = m.fngHistory;
+  const delta = (d: number) => (h.length > d ? h[h.length - 1] - h[h.length - 1 - d] : null);
   const highlight = (min: number, max: number) => st.ddAth > min && st.ddAth <= max ? "border border-gold" : "";
   return (
     <Card delay={30}>
@@ -91,6 +103,12 @@ function Opportunity() {
       <p className="mt-2 text-sm leading-relaxed">{opp.answer}</p>
       <p className="mt-1.5 text-xs text-muted">{opp.stats}</p>
       <p className="mt-1 text-xs text-muted">{opp.risk}</p>
+      {h.length > 7 && (
+        <p className="mt-1.5 text-xs text-muted">
+          Evolução do F&G real: 7d {delta(7)!>=0?"+":""}{delta(7)} · 14d {delta(14)!>=0?"+":""}{delta(14)} · 30d {delta(30)!>=0?"+":""}{delta(30)} — CONTEXTO apenas: estudo §12 mostra que F&G (nível ou tendência) não é confirmação suficiente para tranche.
+        </p>
+      )}
+      <p className="mt-1 text-xs text-muted">{stabil ? "Estabilização de preço hoje: RSI e fechamento subindo (confirmação ativa)." : "Sem estabilização hoje (RSI ou fechamento ainda caindo) — tranche exige confirmação de preço."}</p>
       <div className="mt-3 overflow-hidden rounded-2xl border border-line">
         <table className="w-full text-[11px]">
           <thead className="bg-card2 text-muted">
@@ -166,6 +184,40 @@ function Planning() {
         </div>
       )}
       <p className="mt-2 text-[11px] text-muted">Próximo aporte previsto: {nextDate(s.contributionDay)}</p>
+      <p className="mt-1 text-[11px] text-muted">
+        <b>Regra A da auditoria:</b> o aporte-base NUNCA é cancelado por sinais de mercado — nem por venda, nem por queda.
+        Aporte recorrente ≠ aporte extra: extras saem da RESERVA, em tranches da escada (nunca de uma vez).
+      </p>
+    </Card>
+  );
+}
+
+function LumpSumCard() {
+  const { data } = useApp();
+  const m = useMarket();
+  const ev = m.analysis.evaluation;
+  const [amount, setAmount] = useState("");
+  const n = parseNum(amount);
+  const regime = ev ? (ev.regime.regime === "BULL" ? "BULL" : ev.regime.regime === "BEAR" ? "BEAR" : "TRANS") : "TRANS";
+  const plan = lumpPlan(Number.isFinite(n) ? n : 0, regime, ev ? ev.strat.ddAth : null);
+  return (
+    <Card delay={40}>
+      <Title right={<Badge tone="gray">estudo §12 · 167 janelas</Badge>}>Capital extra disponível hoje?</Title>
+      <p className="text-xs text-muted">
+        Para dinheiro que sobrou (fora da renda mensal), o estudo comparou investir de uma vez vs parcelar (2011-2024, horizonte 24 meses).
+      </p>
+      <div className="mt-2">
+        <Field label="Valor disponível (R$)" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      </div>
+      {plan.amount > 0 ? (
+        <div className="mt-2 rounded-2xl bg-card2 p-3">
+          <p className="text-sm font-bold">{plan.mode === "lump" ? "Sugestão: investir de uma vez" : `Sugestão: dividir em ${plan.parcels} parcelas mensais de ${fmtBrl(plan.amount / plan.parcels)}`}</p>
+          <p className="mt-1 text-xs text-muted">{plan.reason}</p>
+          <p className="mt-1 text-[10px] text-muted">Alternativa conservadora: 50% agora + 50% em 30 dias. Nunca use crédito nem dinheiro de emergência.</p>
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-muted">Informe um valor para receber a sugestão baseada no regime atual.</p>
+      )}
     </Card>
   );
 }

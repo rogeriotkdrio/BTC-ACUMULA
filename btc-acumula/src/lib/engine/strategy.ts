@@ -385,6 +385,8 @@ export function dynamicDcaSuggestion(fng: number | null, monthlyAmount: number, 
  * dd profundo NUNCA é motivo de venda; dd profundo NÃO vira ordem automática — é análise.
  */
 export const DEPTH_TIERS: { min: number; max: number; label: string; f180: number; f365: number; note?: string }[] = [
+  // NOTA §12: em dd profundo, confirmações por F&G (≤25, subindo 7/14/30d) PIORAM a mediana
+  // (+10,6% a +19,2% vs +38,9% do base) — F&G não libera tranche; estabilização de preço sim.
   { min: -100, max: -70, label: "EXTREMA", f180: 64.2, f365: 135.0, note: "zona dos grandes fundos históricos (em BEAR: mediana 180d +69,4%)" },
   { min: -70, max: -60, label: "MUITO PROFUNDA", f180: 26.9, f365: 92.3, note: "faixa do mercado de dez/2026" },
   { min: -60, max: -50, label: "PROFUNDA", f180: 23.4, f365: 122.0 },
@@ -409,8 +411,10 @@ export interface AccumulationOpportunity {
   risk: string;
 }
 
-/** Análise (NUNCA ordem): o que o histórico diz sobre acumular nesta profundidade, com o capital disponível. */
-export function accumulationOpportunity(ddAth: number | null, fng: number | null, monthly: number, reserve: number): AccumulationOpportunity {
+/** Análise (NUNCA ordem): o que o histórico diz sobre acumular nesta profundidade, com o capital disponível.
+ *  `stabil` = estabilização de preço (RSI↑ e fechamento↑) — a confirmação com evidência (§11/§12).
+ *  F&G entra só como contexto: NUNCA libera tranche (mediana pior, estudo §12). */
+export function accumulationOpportunity(ddAth: number | null, fng: number | null, monthly: number, reserve: number, stabil = false): AccumulationOpportunity {
   const month = Math.max(0, monthly);
   const res = Math.max(0, reserve);
   if (ddAth === null || !Number.isFinite(ddAth)) {
@@ -429,14 +433,14 @@ export function accumulationOpportunity(ddAth: number | null, fng: number | null
   const tier = DEPTH_TIERS.length - 1 - DEPTH_TIERS.indexOf(zone);
   const deep = ddAth <= -50;
   const moderate = ddAth <= -40;
-  const trancheActive = moderate && (deep || (fng !== null && fng <= 25));
+  const trancheActive = moderate && (deep || stabil);
   const trancheBRL = trancheActive ? Math.round(Math.min(res * 0.25, month) * 100) / 100 : 0;
   const trancheReason = trancheActive
     ? trancheBRL > 0
-      ? `Tranche sugerida: ${fmtBrlInt(trancheBRL)} (25% da reserva, teto de 1 aporte mensal) — de preferência com estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25.`
+      ? `Tranche sugerida: ${fmtBrlInt(trancheBRL)} (25% da reserva, teto de 1 aporte mensal)${stabil ? " — estabilização confirmada (RSI↑ e fechamento↑)" : " — profundidade extrema libera direto"}.`
       : `Tranche LIBERADA nesta profundidade, mas sua reserva está R$ 0 — alimente a reserva nos meses de mercado aquecido/esticado para ter reforço disponível nas quedas.`
     : moderate
-      ? "Profundidade relevante, mas aguarde estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25 para a primeira tranche."
+      ? "Profundidade relevante, mas a tranche exige ESTABILIZAÇÃO (RSI↑ e fechamento↑). F&G baixo NÃO é confirmação suficiente (estudo §12: mediana +10,6% vs +38,9% do base em dd profundo)."
       : ddAth <= -20
         ? "Profundidade ainda leve: manter DCA integral, sem tranche extra."
         : "Sem drawdown relevante: seguir o plano normal de aportes.";

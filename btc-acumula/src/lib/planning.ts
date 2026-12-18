@@ -1,4 +1,5 @@
-/** Planejamento: reserva de oportunidade, simulador de aportes e metas. Funções puras. */
+/** Planejamento: reserva de oportunidade, simulador de aportes e metas. Funções puras.
+ *  Estudos: drawdown_study.py (§11) e dca_models_study.py (§12) — ver RELATORIO_FINAL.md. */
 import type { Goal, ReserveEntry } from "./types";
 
 export interface ReserveSummary {
@@ -101,5 +102,90 @@ export function goalProgress(goal: Goal, btcQty: number, valueBrl: number, usdBr
     btcNeeded: isBrl ? (hyp ? goal.target / hyp : null) : goal.target,
     projectedValueBrl: projected,
     reachedAtHypothetical: hyp ? (isBrl ? (projected as number) >= goal.target : btcQty >= goal.target) : null,
+  };
+}
+
+// ---------------- Capital disponível hoje (SIT. 2 do estudo dca_models §12) ----------------
+export interface LumpPlan {
+  /** total a investir (0 se inválido) */
+  amount: number;
+  /** "lump" = de uma vez; "parcels" = dividir em N parcelas mensais */
+  mode: "lump" | "parcels";
+  parcels: number;
+  /** justificativa com a estatística do estudo */
+  reason: string;
+}
+
+/** Sugestão para capital EXTRA disponível hoje (fora da renda mensal):
+ *  lump sum vence 60-71% das janelas (167 entradas 2011-2024, horizonte 24m);
+ *  EXCEÇÃO validada: entrando em BEAR, parcelar em 3 meses melhora a mediana
+ *  (R$ 152k vs 148k; lump vence só 40%). Entrando em dd profundo + BEAR ⇒ 3 parcelas. */
+export function lumpPlan(amount: number, regime: "BULL" | "TRANS" | "BEAR", ddAth: number | null): LumpPlan {
+  const a = Math.max(0, Math.round(amount * 100) / 100);
+  if (a <= 0) return { amount: 0, mode: "lump", parcels: 1, reason: "Informe um valor para receber a sugestão." };
+  const bear = regime === "BEAR" || (ddAth !== null && ddAth <= -50);
+  if (bear) {
+    return {
+      amount: a,
+      mode: "parcels",
+      parcels: 3,
+      reason: `Entrando em mercado baixista/dd profundo, dividir em 3 parcelas mensais melhorou a mediana no estudo (167 janelas 2011-2024: lump vence só 40% dos casos em BEAR).`,
+    };
+  }
+  return {
+    amount: a,
+    mode: "lump",
+    parcels: 1,
+    reason: `Investir de uma vez venceu o parcelamento na maioria das janelas históricas (lump vence 58% em BULL, 50% em TRANS; parcelar 3m vence só 40% do total). A exceção é entrada em BEAR.`,
+  };
+}
+
+// ---------------- Reserva de oportunidade em escada (regra B da auditoria) ----------------
+export interface ReserveLadder {
+  /** tranche sugerida AGORA (R$); 0 = aguardar */
+  tranche: number;
+  /** motivo com evidência */
+  reason: string;
+  /** níveis da escada (dd_ATH) e % da reserva por nível */
+  tiers: { dd: number; frac: number }[];
+}
+
+/** Sugestão de tranche da reserva por ESCADA de profundidade (nunca tudo de uma vez):
+ *  −30%→20% · −40%→20% · −50%→25% · −60%→25% · −70%→30% (preserva para quedas maiores);
+ *  confirmação por ESTABILIZAÇÃO de preço (F&G não é confirmação suficiente — §12);
+ *  cooldown implícito: a UI sugere no máx. 1 tranche/mês. */
+export function reserveLadder(reserve: number, ddAth: number | null, stabil: boolean, usedThisMonth: number, monthly: number): ReserveLadder {
+  const tiers = [
+    { dd: -30, frac: 0.2 },
+    { dd: -40, frac: 0.2 },
+    { dd: -50, frac: 0.25 },
+    { dd: -60, frac: 0.25 },
+    { dd: -70, frac: 0.3 },
+  ];
+  const cap = Math.max(0, Math.round(monthly));
+  if (ddAth === null || !Number.isFinite(ddAth)) {
+    return { tranche: 0, reason: "Sem dados de profundidade ainda.", tiers };
+  }
+  if (reserve <= 0) {
+    return { tranche: 0, reason: "Reserva zerada — os reforços dependem de reserva acumulada (estudo §12: desviar a RENDA mensal para reserva custou −19,5% a −25% de BTC).", tiers };
+  }
+  if (!stabil) {
+    return { tranche: 0, reason: "Escada armada, mas aguardando ESTABILIZAÇÃO (RSI↑ e fechamento↑) — F&G baixo não é confirmação suficiente (mediana +10,6% vs +38,9% do base).", tiers };
+  }
+  if (usedThisMonth >= cap) {
+    return { tranche: 0, reason: "Teto mensal já utilizado — preserve a reserva para quedas maiores (regra B).", tiers };
+  }
+  const tier = [...tiers].reverse().find((t) => ddAth <= t.dd);
+  if (!tier) {
+    return { tranche: 0, reason: "Drawdown ainda leve (dd_ATH > −30%): a escada não libera tranche; siga o DCA integral.", tiers };
+  }
+  const tranche = Math.round(Math.min(reserve * tier.frac, cap - usedThisMonth, reserve) * 100) / 100;
+  if (tranche <= 0) {
+    return { tranche: 0, reason: "Teto mensal atingido — preserve a reserva para níveis mais profundos.", tiers };
+  }
+  return {
+    tranche,
+    reason: `Escada em dd_ATH ${ddAth.toFixed(0)}% (nível ≤ ${tier.dd}%): tranche de ${Math.round(tier.frac * 100)}% da reserva, capada ao teto mensal. Confirmação: estabilização de preço.`,
+    tiers,
   };
 }

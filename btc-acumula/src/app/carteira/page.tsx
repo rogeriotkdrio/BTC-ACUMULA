@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { EquityChart } from "@/components/EquityChart";
 import { Disclaimer } from "@/components/Shell";
@@ -10,7 +10,9 @@ import { useApp } from "@/context/app";
 import { useMarket } from "@/context/market";
 import { marketIntelligence } from "@/lib/engine/explore";
 import { fmtBrl, fmtBtc, fmtDate, fmtPct, parseNum, todayIso, uid } from "@/lib/format";
-import { completeTriplet, computePosition, equitySeries, sortTx, validateTransactions, valuate, type RangeKey } from "@/lib/portfolio";
+import { accumulationMetrics, completeTriplet, computePosition, equitySeries, maxDrawdown, recordSnapshot, sortTx, valuate, validateTransactions, type EquitySnapshot, type RangeKey } from "@/lib/portfolio";
+import { summarizeReserve } from "@/lib/planning";
+import { kvGet, kvSet } from "@/lib/storage";
 import type { JournalEntry, Transaction, TxType } from "@/lib/types";
 import { useMoney } from "@/lib/useMoney";
 
@@ -26,6 +28,28 @@ export default function WalletPage() {
 
   const pos = useMemo(() => computePosition(data.transactions), [data.transactions]);
   const val = m.ticker?.brl != null ? valuate(pos, m.ticker.brl) : null;
+  const reserve = useMemo(() => summarizeReserve(data.reserve, pos.costBasis), [data.reserve, pos.costBasis]);
+
+  // snapshots diários do patrimônio (regra D-8: máxima perda histórica)
+  const [snaps, setSnaps] = useState<EquitySnapshot[]>([]);
+  useEffect(() => {
+    kvGet<EquitySnapshot[]>("equity:snapshots").then((l) => setSnaps(l ?? [])).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (val == null) return;
+    const today = todayIso();
+    setSnaps((prev) => {
+      if (prev.length && prev[prev.length - 1].date === today && prev[prev.length - 1].value === val.value) return prev;
+      const next = recordSnapshot(prev, today, val.value);
+      kvSet("equity:snapshots", next).catch(() => undefined);
+      return next;
+    });
+  }, [val?.value]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const metrics = useMemo(
+    () => accumulationMetrics(pos, reserve, val?.value ?? null, m.usdBrl, snaps),
+    [pos, reserve, val?.value, m.usdBrl, snaps],
+  );
   const series = useMemo(() => equitySeries(data.transactions, m.dailyBrl, range), [data.transactions, m.dailyBrl, range]);
   const initial = data.transactions.find((t) => t.type === "initial");
 
@@ -52,6 +76,24 @@ export default function WalletPage() {
           <Stat label="Resultado realizado" value={money(pos.realized)} valueClass={pnlColor(pos.realized)} />
           <Stat label="Rentabilidade acumulada" value={val ? fmtPct(val.totalReturnPct) : "—"} sub="realizado + não realizado" valueClass={pnlColor(val?.totalReturnPct)} />
         </div>
+      </Card>
+
+      <Card delay={60}>
+        <Title right={<Badge tone="gray">regra D da auditoria</Badge>}>Métricas de acumulação</Title>
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label="BTC acumulada" value={fmtBtc(metrics.btcTotal)} />
+          <Stat label="BTC por R$ 1.000 investido" value={metrics.btcPer1000 !== null ? `${metrics.btcPer1000.toFixed(6)}` : "—"} sub="eficiência do capital" />
+          <Stat label="Custo total investido" value={money(metrics.investedTotal)} />
+          <Stat label="Preço médio ponderado" value={metrics.avgPrice > 0 ? money(metrics.avgPrice, 0) : "—"} />
+          <Stat label="Patrimônio (R$ · US$)" value={metrics.equityBrl !== null ? `${money(metrics.equityBrl)}${metrics.equityUsd !== null ? ` · US$ ${Math.round(metrics.equityUsd).toLocaleString("pt-BR")}` : ""}` : "—"} />
+          <Stat label="Rentabilidade sobre investido" value={metrics.returnPct !== null ? fmtPct(metrics.returnPct) : "—"} valueClass={pnlColor(metrics.returnPct ?? undefined)} sub="inclui reserva" />
+          <Stat label="Reserva disponível" value={money(metrics.reserveAvailable)} sub={`${metrics.reserveUsedPct.toFixed(0)}% já utilizada`} />
+          <Stat label="Máxima perda histórica" value={metrics.maxPortfolioDd !== null ? `${metrics.maxPortfolioDd.toFixed(1)}%` : "—"} sub={metrics.ddHistoryDays >= 2 ? `desde ${fmtDate(snaps[0].date)} (${metrics.ddHistoryDays} dias)` : "coletando histórico diário"} valueClass={pnlColor(metrics.maxPortfolioDd ?? undefined)} />
+        </div>
+        <p className="mt-2 text-[10px] text-muted">
+          Métricas priorizadas pela auditoria (BTC acumulada primeiro). A máxima perda histórica usa snapshots diários
+          armazenados no aparelho — começa a contar a partir do primeiro dia de uso.
+        </p>
       </Card>
 
       <div className="grid grid-cols-3 gap-2">
