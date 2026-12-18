@@ -108,3 +108,52 @@ AGUARDAR_EXTRA (0,6× anti-FOMO) e ALERTA_RISCO (0,8×, DCA continua) completam 
 **O que NÃO mudou** (e por quê): aporte-base nunca cancelado (regra A); SELL TOPO/alerta estrutural
 só perto das máximas (§11); vendas por idade do ciclo/dd profundo/regime BULL quebrado continuam
 proibidas (custos medidos −5,5% BTC); DCA integral é o default; nada de ordens reais.
+
+---
+
+# CONTINUAÇÃO DO DEBATE — a contradição do Resumo (missão continuidade 2026-12-18)
+
+**Usuário**: "BUY SCORE 29 / MONITORANDO" no Resumo enquanto o motor diz OPORTUNIDADE EXCEPCIONAL — investiguem sem inflar o score artificialmente.
+
+**Agente 5 (auditoria) — diagnóstico da contradição**: a camada BUY antiga era moldada por TENDÊNCIA:
+fator "regime" com 30 pts que zera em BEAR + rota única RSI<30 com BULL/TRANS (capitulação RSI≤25
+como exceção). Com RSI 27-29 (não ≤25) e BEAR, a camada dava ~29 pts e "MONITORANDO" mesmo em dd
+−64,7% com F&G 5. Ou seja: o motor ESTAVA subestimando zonas de acumulação por depender de
+confirmações de tendência. A segunda incoência encontrada: SELL TOPO com score 100 num candle em
+que o próprio motor proíbe vender (dd profundo bloqueia o alerta).
+
+**Agente 2 (risco de comprar cedo) — contra o "score por profundidade" ingênuo**: aumentar o peso
+de dd sem validação seria exatamente o que o usuário proibiu. Exigiu: cada ponto do score com
+evidência citada, e nenhum gate de decisão dependendo do score.
+
+**Agente 1 (acumulador) — o custo da confirmação, medido (EXP-12 Parte A)**: o gate antigo tinha só
+116 dias de janela em 14 anos (78 desde 2018) e deixou passar 98 dias de RSI<30 & dd≤−40 EM BEAR
+(mediana 365d +58,8%; 74,4% positivos). O gate por níveis cobre 2.953 dias com mediana 365d +123,3%
+(OOS +85,3%; 82,3% positivos). Como política de deploy da reserva, o gate novo venceu o antigo em
+TODAS as janelas (FULL 21,661 vs 19,984 BTC · OOS 2,812 vs 2,794 · LONG 5.080 vs 4.176). A tese do
+usuário ("confirmações chegam depois que a oportunidade passou") ficou PROVADA com dados.
+
+**Agente 3 (indicadores) — o que o score novo mede**: atratividade da ACUMULAÇÃO = nível validado
+(bases 10/25/45/65/85/96 com a mediana de cada faixa citada) + moduladores com evidência própria
+(estabilização +5 · capitulação +3 · vol de capitulação +2 · euforia −10). F&G segue contexto
+(medo dá pontos de contexto, NUNCA gate). Rótulo do regime no Resumo passa a dizer explicitamente
+"contexto de risco, não impedimento".
+
+**Agente 5 — resultado da verificação pré-registrada (honestidade)**: a monotonicidade por FAIXA de
+score falhou em 2 bordas (FULL: faixa 60-80 mediana +161,4% > faixa 80-100 +122,2% — efeito BOA com
+amostra pequena vs melhor PERFIL de risco de FORTE/EXCEPCIONAL, mdd −20% vs −9,2%; OOS: faixa 40-60
+−19,5% — dias NORMAL dentro da janela do crash 2025-26). Registro: o critério não foi batido; o
+score é escala de EXIBIÇÃO (nenhum gate usa o score) e respeita por construção a ordem dos níveis,
+cuja escada de reforço é monotônica no FULL (65,4 < 164,8/127,2/123,2) com risco decrescente.
+Causa documentada, não escondida.
+
+**Agente 6 (capital) — o que NÃO mudou**: aporte-base nunca cancelado; rota dip clássico (RSI<30
+regime intacto, +97,7% 180d) PRESERVADA como gatilho tático (promove DCA NORMAL a OPORTUNIDADE DE
+COMPRA sem inflar o score da zona); capitulação vira fator; guard EXP-11 intocado; SELL PARCIAL/
+TOPO inalterados (só o score EXIBIDO do TOPO passou a refletir o bloqueio em dd profundo).
+
+**Síntese implementada**: BUY SCORE = atratividade de acumulação (nível + moduladores validados);
+estados BUY = mapeamento direto dos níveis (DCA NORMAL / OPORTUNIDADE DE COMPRA / FORTE /
+EXCEPCIONAL / AGUARDAR COMPRAS EXTRAS / CAUTELA — SEM COMPRA EXTRA); textos de todas as abas
+reescritos a partir do mesmo objeto (Inteligência, Camadas, Resumo, Estratégia de compras,
+notificações); configurações exibem a especificação ACUMULA-2.

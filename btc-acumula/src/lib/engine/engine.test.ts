@@ -17,6 +17,7 @@ import { analyze, buildContext, deriveStatus, evaluateAt, initialState, replay, 
 import { belowCountFromDist } from "./util";
 import { accumulationOpportunity, DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
 import { lumpPlan, reserveLadder } from "../planning";
+import { buyAttractivenessScore, classifyOpportunity } from "./opportunity";
 import { accumulationMetrics, maxDrawdown, recordSnapshot } from "../portfolio";
 import { DEFAULT_SETTINGS } from "../types";
 
@@ -130,14 +131,18 @@ describe("problema #1 do usuário: correções em bull não são topo de ciclo",
 });
 
 describe("compra dirigida por regime (evidência study2)", () => {
-  it("RSI<30 em BEAR não gera BUY_DIP pela rota clássica — só pela rota CAPITULAÇÃO (RSI≤25 & dd>50%)", () => {
+  it("BEAR profundo AGORA gera BUY_DIP por NÍVEL (rebase EXP-12): todo evento em BEAR está em zona FORTE/EXCEPCIONAL (dd≤−50)", () => {
     const r = get("bear");
-    for (const e of r.events.filter((x) => x.kind === "BUY_DIP")) {
+    const bearEvents = r.events.filter((x) => x.kind === "BUY_DIP");
+    expect(bearEvents.length).toBeGreaterThanOrEqual(1);
+    for (const e of bearEvents) {
       const ev = evaluateAt(r.ctx, e.t)!;
       if (!["BULL", "TRANS"].includes(ev.regime.regime)) {
-        expect(ev.buy.capitulation).toBe(true);
-        expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
-        expect(ev.strat.ddAth).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
+        expect(ev.strat.opp).not.toBeNull();
+        expect(["BOA", "FORTE", "EXCEPCIONAL"]).toContain(ev.strat.opp!.level);
+        expect(ev.strat.ddAth).toBeLessThanOrEqual(-40);
+        expect(ev.buy.confirmed).toBe(true);
+        if (ev.buy.capitulation) expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
       }
     }
   });
@@ -153,16 +158,38 @@ describe("compra dirigida por regime (evidência study2)", () => {
     expect(ev.strat.ddAth).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
   });
 
-  it("existe cenário em que BUY_DIP dispara com RSI<30 e regime intacto", () => {
+  it("BUY_DIP dispara por nível validado (BOA+) OU pelo dip clássico (RSI<30 com regime intacto) — ambos preservados", () => {
     let fired = false;
     for (const n of Object.keys(SCENARIOS)) {
       for (const e of get(n).events.filter((x) => x.kind === "BUY_DIP")) {
         const ev = evaluateAt(get(n).ctx, e.t)!;
-        expect(ev.strat.rsi).toBeLessThan(STRATEGY_CONFIG.dip.rsi);
+        const viaNivel = ev.strat.opp?.trancheAllowed ?? false;
+        const viaDip = ev.strat.rsi < STRATEGY_CONFIG.dip.rsi && ["BULL", "TRANS"].includes(ev.regime.regime);
+        expect(viaNivel || viaDip).toBe(true);
         fired = true;
       }
     }
     expect(fired).toBe(true);
+  });
+
+  it("cenário da contradição (dd −64,7% · RSI 27 · BEAR · sem estabilização): FORTE confirmado com score ≥ 80 — antes era score 29/MONITORANDO", () => {
+    const o = classifyOpportunity({
+      ddAth: -64.7,
+      rsi: 27.2,
+      rsiPrev: 28,
+      close: 49000,
+      closePrev: 50000,
+      distE50: -25.9,
+      roc7: -12,
+      vol30: 81,
+      fng: 6,
+      regime: "BEAR",
+    });
+    expect(o.level).toBe("FORTE");
+    expect(o.trancheAllowed).toBe(true);
+    const score = buyAttractivenessScore(o.level, { stabil: false, capitulation: false, volHi: o.vol30 >= 80, euphoria: false });
+    expect(score).toBeGreaterThanOrEqual(80);
+    expect(score).toBeLessThanOrEqual(100);
   });
 });
 

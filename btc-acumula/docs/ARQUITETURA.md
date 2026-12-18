@@ -73,6 +73,9 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
 - `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
   em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- **BUY rebasado (EXP-12)**: score = atratividade de acumulação (nível + moduladores validados);
+  estados BUY = níveis (DCA NORMAL/OPORTUNIDADE/AGUARDAR/CAUTELA); dip clássico preservado; BEAR =
+  contexto de risco (não bloqueia compra); `top.effScore` reflete o bloqueio do alerta em dd profundo.
 - Acumulação: card "Motor de oportunidade de acumulação" (veredito, fatores, analogias, tranche da
   escada via `reserveLadder`, aporte adaptativo opcional); Planejamento: aporte dinâmico por NÍVEL
   (P5) quando ligado; Mercado: linha do nível no card de regime.

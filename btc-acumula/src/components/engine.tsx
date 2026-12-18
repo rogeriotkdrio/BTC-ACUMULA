@@ -58,7 +58,7 @@ export function LayersPanel({ a }: { a: AnalysisResult }) {
   );
 }
 
-const statusTone = (s: string): Tone => (s.startsWith("DIP") || s.startsWith("JANELA") || s.includes("MODO ACUMULAÇÃO") ? "green" : s.includes("SUGERIDO") || s.includes("ALERTA ESTRUTURAL ATIVO") || s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") || s.includes("DETERIORAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
+const statusTone = (s: string): Tone => (s.startsWith("OPORTUNIDADE") || s.startsWith("DIP") || s.startsWith("JANELA") || s.includes("MODO ACUMULAÇÃO") || s === "DCA NORMAL" ? "green" : s.includes("SUGERIDO") || s.includes("ALERTA ESTRUTURAL ATIVO") || s.includes("CONFIRMADO") ? "red" : s.includes("CAUTELA") || s.includes("AGUARDAR COMPRAS EXTRAS") || s.includes("PENDENTE") || s.includes("FORMAÇÃO") || s.includes("DETERIORAÇÃO") ? "orange" : "gray");
 
 export function StrategySummary({ a }: { a: AnalysisResult }) {
   if (!a.ready || !a.evaluation) {
@@ -71,13 +71,14 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
     );
   }
   const ev = a.evaluation;
+  const topBlocked = ev.top.effScore < ev.top.score;
   return (
     <Card delay={180}>
-      <Title right={<Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "red" : "yellow"}>{ev.regime.label}</Badge>}>Resumo da estratégia</Title>
+      <Title right={<Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "orange" : "yellow"}>{ev.regime.label} · contexto de risco, não impedimento</Badge>}>Resumo da estratégia</Title>
       <div className="space-y-3">
-        <ScoreBar label="BUY SCORE" score={ev.buy.score} tone="bg-up" />
+        <ScoreBar label="BUY SCORE · atratividade de acumulação (ACUMULA-2)" score={ev.buy.score} tone="bg-up" />
         <ScoreBar label="SELL PARCIAL" score={ev.partial.score} tone="bg-btc" />
-        <ScoreBar label="SELL TOPO" score={ev.top.score} tone="bg-down" />
+        <ScoreBar label={topBlocked ? "SELL TOPO (bloqueado — dd profundo vira acumulação)" : "SELL TOPO"} score={ev.top.effScore} tone="bg-down" />
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Badge tone={statusTone(a.buyStatus)}>BUY: {a.buyStatus}</Badge>
@@ -88,7 +89,11 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
         <span className="font-bold">Interpretação: </span>
         {strategyInterpretation(a)}
       </p>
-      <p className="mt-2 text-[11px] text-muted">Estratégia ACUMULA-1: decisão diária, somente candles fechados. Scores são contexto, não ordens.</p>
+      <p className="mt-2 text-[11px] text-muted">
+        Estratégia ACUMULA-2 (motor de oportunidade — EXP-9/10/11/12): decisão diária, somente candles fechados. O BUY SCORE mede a
+        atratividade da ACUMULAÇÃO (profundidade + estabilização + capitulação), não critérios de tendência: BEAR é contexto de risco,
+        não impedimento de compra. Scores são contexto, não ordens.
+      </p>
     </Card>
   );
 }

@@ -1,5 +1,8 @@
 /**
- * Camada de interpretação: transforma o resultado da estratégia ACUMULA-1 em linguagem simples.
+ * Camada de interpretação: transforma o resultado do motor ACUMULA-2 em linguagem simples.
+ * Coerência total com o Motor de oportunidade: os estados e textos derivam dos MESMOS níveis
+ * (EXP-9/10/11/12). BEAR MARKET é CONTEXTO DE RISCO, não impedimento de compra — as zonas de
+ * acumulação com melhor evidência histórica aparecem EM mercados de baixa profunda.
  * Nenhuma frase promete lucro ou garante previsões. Base de evidência: research/RELATORIO_FINAL.md.
  */
 import type { AnalysisResult } from "./engine";
@@ -23,6 +26,9 @@ const topFactors = (...lists: Factor[][]): string[] =>
     .slice(0, 5)
     .map((f) => f.label);
 
+const BEAR_NOTE =
+  "BEAR MARKET é contexto de risco, NÃO impedimento de compra: as zonas com melhor evidência de acumulação (dd≤−50 → nível FORTE, mediana 365d +127%; OOS +99%) aparecem EM mercados de baixa. O que o regime muda é o CURTO prazo (mediana 180d +4,0% em BEAR vs +38,6% fora dele) — por isso reforço sempre em tranches.";
+
 export function marketIntelligence(a: AnalysisResult): Intelligence {
   if (!a.ready || !a.evaluation) {
     return {
@@ -34,28 +40,28 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
     };
   }
   const s = a.evaluation.strat;
-  // DRAWDOWN PROFUNDO: a análise de oportunidade vem ANTES de qualquer sugestão de redução
-  // (estudo research/drawdown_study.py: vender em dd profundo/quebra de regime custou −5,5% BTC)
-  if (s.ddAth <= -40 && s.regime.regime !== "BULL") {
+  const opp = s.opp;
+  // OPORTUNIDADES DE ACUMULAÇÃO — o diagnóstico dominante (filosofia: acumular, não temer)
+  if (opp && (opp.level === "EXCEPCIONAL" || opp.level === "FORTE" || opp.level === "BOA")) {
+    const label = opp.level === "EXCEPCIONAL" ? "OPORTUNIDADE EXCEPCIONAL DE ACUMULAÇÃO" : opp.level === "FORTE" ? "OPORTUNIDADE FORTE DE ACUMULAÇÃO" : "OPORTUNIDADE DE COMPRA";
     return {
-      label: "OPORTUNIDADE DE ACUMULAÇÃO EM DRAWDOWN PROFUNDO",
+      label,
       tone: "green",
-      short: `Queda de ${(-s.ddAth).toFixed(0)}% da máxima histórica: historicamente zona de maior acumulação.`,
-      explanation:
-        `O preço está ${(-s.ddAth).toFixed(0)}% abaixo da máxima (faixa "${s.ddAth <= -70 ? "EXTREMA" : s.ddAth <= -60 ? "MUITO PROFUNDA" : "PROFUNDA"}"): a mediana histórica desta faixa é +${s.ddAth <= -70 ? "64,2" : s.ddAth <= -60 ? "26,9" : "23,4"}% em 180 dias. Resposta à pergunta central: manter e continuar o DCA integral, com tranches PEQUENAS da reserva (25%, teto de 1 aporte mensal) quando houver estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25 — nunca tudo de uma vez. NÃO vender: quebrar o regime e vender custou −5,5% de BTC no histórico; idade do ciclo e profundidade nunca são motivos de venda. O preço pode cair mais (mediana de −21% nos 90d seguintes às compras extras) — análise probabilística, não ordem.`,
+      short: `Drawdown de ${(-s.ddAth).toFixed(0)}% da máxima${opp.factors.some((f) => f.key === "stabil") ? " com estabilização" : ""}: zona historicamente favorável (nível ${opp.label}).`,
+      explanation: `${opp.verdict} ${BEAR_NOTE} A rega de execução vem da escada: tranches com teto mensal, nunca tudo de uma vez (MAE90 mediano −21%). Análise probabilística, não ordem.`,
       factors: [
-        `Drawdown vs máxima histórica: ${s.ddAth.toFixed(0)}%`,
-        `Regime: ${s.regime.label}`,
-        s.fng !== null ? `F&G: ${s.fng} (${s.fng <= 25 ? "medo extremo — tranche liberada" : "aguardar F&G ≤ 25 ou estabilização"})` : "F&G indisponível",
-        `RSI diário: ${s.rsi.toFixed(0)}${s.rsi <= 25 ? " — capitulação histórica (janela de acumulação ativa)" : ""}`,
+        ...opp.factors.map((f) => `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
+        ...opp.contra.slice(0, 2).map((f) => `Cautela: ${f.label}`),
+        s.fng !== null ? `F&G: ${s.fng} (contexto — nunca libera tranche)` : "F&G indisponível",
       ],
     };
   }
+  // Alertas de realização (apenas perto das máximas — nunca em dd profundo)
   if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") {
     return {
       label: "ALERTA ESTRUTURAL — CICLO AVANÇADO ROMPIDO",
       tone: "red",
-      short: "Ciclo tardio com estrutura de alta quebrada.",
+      short: "Ciclo tardio com estrutura de alta quebrada perto das máximas.",
       explanation:
         "O ciclo está avançado (mais de 300 dias pós-halving), o preço caiu mais de 20% da máxima e o regime deixou de ser BULL. Historicamente vender TUDO nesse ponto não superou o manter: o alerta orienta realizar em parcelas pequenas e reentrada quando o regime voltar. Avaliação probabilística, não certeza.",
       factors: topFactors(s.top.layer.factors),
@@ -80,24 +86,24 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
       factors: topFactors(s.partial.layer.factors, s.top.layer.factors),
     };
   }
-  if (a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO") {
-    if (s.buy.capitulation) {
-      return {
-        label: "CAPITULAÇÃO HISTÓRICA — ACUMULAÇÃO ESCALONADA",
-        tone: "green",
-        short: "Lavagem aguda com queda profunda.",
-        explanation:
-          `RSI ${s.rsi.toFixed(0)} com queda de ${(-s.dd365).toFixed(0)}% da máxima anual: o padrão de capitulação que antecedeu as maiores recuperações (mediana +44% em 180d, n=51) — e que funciona mesmo em mercado baixista. Diferente do medo do índice F&G (que persiste durante a queda), a lavagem de RSI marca o momento do quique. Acumule em 2-3 parcelas, sem pressa.`,
-        factors: topFactors(s.buy.layer.factors),
-      };
-    }
+  if (opp?.level === "ALERTA_RISCO") {
     return {
-      label: "JANELA DE ACUMULAÇÃO",
-      tone: "green",
-      short: "Sobrevenda com estrutura de alta intacta.",
+      label: "CAUTELA — SEM COMPRA EXTRA (DCA CONTINUA)",
+      tone: "orange",
+      short: "Choque ativo ou euforia parabólica: contexto de risco (365d −15,6% na mediana).",
       explanation:
-        `RSI ${s.rsi.toFixed(0)} em sobrevenda com regime ${s.regime.regime} preservado — a combinação com melhor estatística histórica (mediana de +97,7% em 180 dias nos episódios RSI<25). Não é certeza: componha com o aporte programado, sem FOMO nem pressa.`,
-      factors: topFactors(s.buy.layer.factors),
+        `Condições historicamente ruins para REFORÇO — mas o aporte-base NUNCA é cancelado (regra A) e nenhuma venda é sugerida por isto. ${BEAR_NOTE} O motor reavalia diariamente; estabilização confirmada ou aprofundamento do drawdown sobem o nível.`,
+      factors: opp.factors.map((f) => `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
+    };
+  }
+  if (opp?.level === "AGUARDAR_EXTRA") {
+    return {
+      label: "MERCADO CARO — AGUARDAR COMPRAS EXTRAS",
+      tone: "orange",
+      short: "Sem vantagem estatística para reforço agora; DCA integral segue.",
+      explanation:
+        `Preço perto das máximas, esticado sobre a média e com sentimento ganancioso (mediana 365d +17,1% nestas condições — abaixo do NORMAL). Manter o aporte integral e desviar parte para a reserva (anti-FOMO validado) é a postura com melhor evidência; extras aguardam zona melhor.`,
+      factors: opp.factors.map((f) => `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
     };
   }
   if (s.rsi >= 70 || s.distE50 >= 20) {
@@ -112,20 +118,20 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
   }
   if (s.regime.regime === "BULL") {
     return {
-      label: "MERCADO FAVORÁVEL",
+      label: "MERCADO FAVORÁVEL — DCA NORMAL",
       tone: "green",
       short: "Tendência positiva, sem sinais de venda.",
       explanation:
-        "A tendência de longo prazo é positiva e não há sinais confirmados de enfraquecimento. Manter e continuar os aportes é a postura com melhor evidência: nenhum timing testado superou o DCA de forma robusta.",
+        "A tendência de longo prazo é positiva e não há sinais confirmados de enfraquecimento. Manter e continuar os aportes é a postura com melhor evidência: nenhum timing testado superou o DCA de forma robusta. Reserva preservada para quedas relevantes.",
       factors: s.regime.reasons,
     };
   }
   return {
-    label: "MERCADO NEUTRO",
+    label: s.regime.regime === "BEAR" ? "CONTEXTO DE BAIXA — DCA CONTINUA" : "MERCADO NEUTRO — DCA CONTINUA",
     tone: "gray",
-    short: "Sem sinais claros em nenhuma direção.",
-    explanation: "Não há janela de acumulação confirmada nem sinais de realização. Manter o plano de aportes é a postura mais disciplinada.",
-    factors: s.regime.reasons,
+    short: "Zona neutra de acumulação: manter o plano de aportes.",
+    explanation: `${s.regime.regime === "BEAR" ? BEAR_NOTE + " Hoje o motor classifica NORMAL (sem profundidade suficiente ainda): manter o plano; a profundidade e a estabilização sobem o nível quando chegarem." : "Sem janela de acumulação confirmada nem sinais de realização. Manter o plano de aportes é a postura mais disciplinada."}`,
+    factors: [...s.regime.reasons, `Nível do motor: ${opp?.label ?? "—"}`],
   };
 }
 
@@ -155,13 +161,27 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
   const above4 = i4 >= 0 && ctx!.h4.close[i4] > ctx!.h4.ema50[i4];
   const above1 = i1 >= 0 && ctx!.h1.close[i1] > ctx!.h1.ema50[i1];
   const bull = s.regime.regime === "BULL";
+  const bear = s.regime.regime === "BEAR";
+  const opp = s.opp;
+  const strong = opp?.trancheAllowed ?? false;
+  const dailyText = strong
+    ? `ACUMULAÇÃO ATIVA · ${a.buyStatus.replace("OPORTUNIDADE ", "")}`
+    : a.buyStatus === "CAUTELA — SEM COMPRA EXTRA"
+      ? "CAUTELA — SEM COMPRA EXTRA"
+      : a.buyStatus === "AGUARDAR COMPRAS EXTRAS"
+        ? "MERCADO CARO — AGUARDAR EXTRAS"
+        : a.partialStatus === "SELL PARCIAL SUGERIDO"
+          ? "EXAUSTÃO PARABÓLICA"
+          : a.topStatus === "ALERTA ESTRUTURAL ATIVO"
+            ? "ALERTA ESTRUTURAL"
+            : bull
+              ? "TENDÊNCIA DE ALTA — DCA NORMAL"
+              : bear
+                ? "CONTEXTO DE BAIXA — DCA ATIVO"
+                : "TRANSIÇÃO / NEUTRO";
+  const dailyTone: Tone = strong ? "green" : a.buyStatus === "CAUTELA — SEM COMPRA EXTRA" || a.partialStatus === "SELL PARCIAL SUGERIDO" || a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "red" : a.buyStatus === "AGUARDAR COMPRAS EXTRAS" ? "orange" : bull ? "green" : bear ? "orange" : "gray";
   const layers: LayerState[] = [
-    {
-      tf: "DIÁRIO",
-      role: "Decisão",
-      text: a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO" ? "JANELA DE ACUMULAÇÃO ATIVA" : a.partialStatus === "SELL PARCIAL SUGERIDO" ? "EXAUSTÃO PARABÓLICA" : a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "ALERTA ESTRUTURAL" : bull ? "TENDÊNCIA DE ALTA INTACTA" : s.regime.regime === "BEAR" ? "TENDÊNCIA DE BAIXA" : "TRANSIÇÃO / NEUTRO",
-      tone: a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO" ? "green" : a.partialStatus === "SELL PARCIAL SUGERIDO" ? "red" : a.topStatus === "ALERTA ESTRUTURAL ATIVO" ? "red" : bull ? "green" : s.regime.regime === "BEAR" ? "red" : "gray",
-    },
+    { tf: "DIÁRIO", role: "Decisão", text: dailyText, tone: dailyTone },
     {
       tf: "4H",
       role: "Contexto",
@@ -176,8 +196,12 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
     },
   ];
   let result = "AGUARDAR";
-  if (a.buyStatus === "DIP CONFIRMADO") result = "DIP CONFIRMADO — ACUMULAR";
-  else if (a.buyStatus === "JANELA DE ACUMULAÇÃO") result = "JANELA DE ACUMULAÇÃO";
+  if (a.buyStatus === "OPORTUNIDADE EXCEPCIONAL") result = "OPORTUNIDADE EXCEPCIONAL — ACUMULAR EM TRANCHES";
+  else if (a.buyStatus === "OPORTUNIDADE FORTE") result = "OPORTUNIDADE FORTE — ACUMULAR EM TRANCHES";
+  else if (a.buyStatus === "OPORTUNIDADE DE COMPRA") result = "OPORTUNIDADE DE COMPRA";
+  else if (a.buyStatus === "DCA NORMAL") result = "DCA NORMAL";
+  else if (a.buyStatus === "CAUTELA — SEM COMPRA EXTRA") result = "CAUTELA — DCA CONTINUA";
+  else if (a.buyStatus === "AGUARDAR COMPRAS EXTRAS") result = "AGUARDAR COMPRAS EXTRAS";
   else if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") result = "ALERTA ESTRUTURAL ATIVO";
   else if (a.partialStatus === "SELL PARCIAL SUGERIDO") result = "SELL PARCIAL SUGERIDO";
   else if (a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO") result = "MONITORANDO ENFRAQUECIMENTO";
@@ -185,13 +209,13 @@ export function layerStates(a: AnalysisResult): { layers: LayerState[]; result: 
 }
 
 export interface StrategyAdvice {
-  label: "COMPRAS PROGRAMADAS" | "ACUMULAÇÃO FAVORÁVEL" | "OPORTUNIDADE DE COMPRA" | "AGUARDAR CONFIRMAÇÃO" | "MERCADO AQUECIDO — EVITAR FOMO";
+  label: "COMPRAS PROGRAMADAS" | "OPORTUNIDADE DE COMPRA" | "OPORTUNIDADE FORTE" | "OPORTUNIDADE EXCEPCIONAL" | "ACUMULAÇÃO FAVORÁVEL" | "AGUARDAR COMPRAS EXTRAS" | "CAUTELA — SEM COMPRA EXTRA" | "MERCADO AQUECIDO — EVITAR FOMO";
   tone: Tone;
   summary: string;
   reasons: string[];
 }
 
-/** Estratégia de compras (Acumulação). Nunca determina compras automáticas. */
+/** Estratégia de compras (Acumulação). Coerente com o Motor de oportunidade. Nunca determina compras automáticas. */
 export function accumulationAdvice(a: AnalysisResult): StrategyAdvice {
   if (!a.ready || !a.evaluation) {
     return {
@@ -202,54 +226,90 @@ export function accumulationAdvice(a: AnalysisResult): StrategyAdvice {
     };
   }
   const s = a.evaluation.strat;
-  if (a.buyStatus === "DIP CONFIRMADO") {
+  const opp = s.opp;
+  const reasons = opp
+    ? [
+        ...opp.factors.slice(0, 4).map((f) => `✓ ${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
+        ...opp.contra.slice(0, 2).map((f) => `✗ ${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
+      ]
+    : [`Nível do motor: ${s.opp?.label ?? "—"} · Regime: ${s.regime.label}`];
+  if (opp?.level === "EXCEPCIONAL") {
+    return {
+      label: "OPORTUNIDADE EXCEPCIONAL",
+      tone: "green",
+      summary: `${opp.verdict}`,
+      reasons,
+    };
+  }
+  if (opp?.level === "FORTE") {
+    return {
+      label: "OPORTUNIDADE FORTE",
+      tone: "green",
+      summary: `${opp.verdict}`,
+      reasons,
+    };
+  }
+  if (opp?.level === "BOA") {
     return {
       label: "OPORTUNIDADE DE COMPRA",
       tone: "green",
-      summary: `RSI ${s.rsi.toFixed(0)} em sobrevenda com regime ${s.regime.regime} intacto. Avaliação probabilística: componha com o aporte do mês e use a reserva com calma.`,
-      reasons: a.evaluation.buy.checks.filter((c) => c.ok).map((c) => c.label),
+      summary: `${opp.verdict}`,
+      reasons,
     };
   }
-  if (s.rsi >= 70 || s.distE50 >= 20 || a.partialStatus === "SELL PARCIAL SUGERIDO") {
+  if (s.buy.dip) {
+    return {
+      label: "OPORTUNIDADE DE COMPRA",
+      tone: "green",
+      summary: `Dip clássico: RSI ${s.rsi.toFixed(0)} com regime ${s.regime.regime} intacto (mediana 180d +97,7% — study2). Componha com o aporte do mês; a reserva segue a escada do motor.`,
+      reasons,
+    };
+  }
+  if (opp?.level === "ALERTA_RISCO") {
+    return {
+      label: "CAUTELA — SEM COMPRA EXTRA",
+      tone: "orange",
+      summary: "Choque ativo ou euforia parabólica: contexto de risco para extras. O aporte-base NUNCA é cancelado (regra A) e nada aqui sugere venda.",
+      reasons,
+    };
+  }
+  if (opp?.level === "AGUARDAR_EXTRA") {
+    return {
+      label: "AGUARDAR COMPRAS EXTRAS",
+      tone: "orange",
+      summary: "Mercado caro/esticado: sem vantagem estatística para reforço. Aporte integral segue; parte vai para a reserva (anti-FOMO).",
+      reasons,
+    };
+  }
+  if (s.rsi >= 70 || s.distE50 >= 20) {
     return {
       label: "MERCADO AQUECIDO — EVITAR FOMO",
       tone: "orange",
-      summary: "Mercado esticado ou em exaustão. Evite compras por impulso; mantenha apenas o plano programado.",
+      summary: "Mercado esticado. Evite compras por impulso; mantenha apenas o plano programado.",
       reasons: [`RSI diário em ${s.rsi.toFixed(0)}`, `Preço ${s.distE50.toFixed(1)}% da EMA50`, `Idade do ciclo: ${s.cycleAge ?? "—"} dias`],
-    };
-  }
-  if (a.buyStatus === "JANELA DE ACUMULAÇÃO") {
-    return {
-      label: "ACUMULAÇÃO FAVORÁVEL",
-      tone: "green",
-      summary: "Condições técnicas favoráveis à acumulação gradual, sem pressa.",
-      reasons: a.evaluation.buy.checks.filter((c) => c.ok).map((c) => c.label),
-    };
-  }
-  if (a.buyStatus === "MONITORANDO") {
-    return {
-      label: "AGUARDAR CONFIRMAÇÃO",
-      tone: "yellow",
-      summary: "Há sinais de fraqueza de preço, mas o gatilho de sobrevenda ainda não confirmou.",
-      reasons: a.evaluation.buy.checks.map((c) => `${c.ok ? "✔" : "✖"} ${c.label}`),
     };
   }
   return {
     label: "COMPRAS PROGRAMADAS",
     tone: "gray",
-    summary: "Sem oportunidade extraordinária. Disciplina: mantenha as compras programadas do mês.",
-    reasons: [`Regime: ${s.regime.label}`, `Idade do ciclo: ${s.cycleAge ?? "—"} dias`, `Drawdown da máxima de 365d: ${s.dd365.toFixed(0)}%`],
+    summary: `Nível ${opp?.label ?? "—"}: sem reforço nesta zona — disciplina do plano mensal. BEAR é contexto de risco, não impedimento de compra; o nível sobe com profundidade/estabilização.`,
+    reasons,
   };
 }
 
-/** Texto curto para o resumo da estratégia (Início). */
+/** Texto curto para o resumo da estratégia (Início). Coerente com o motor ACUMULA-2. */
 export function strategyInterpretation(a: AnalysisResult): string {
   if (!a.ready || !a.evaluation) return "Análise indisponível — aguardando dados.";
-  if (a.evaluation.strat.ddAth <= -40 && a.evaluation.regime.regime !== "BULL") return "Drawdown profundo: zona historicamente favorável à acumulação — manter DCA e tranches pequenas da reserva; não vender por profundidade nem idade do ciclo.";
+  const s = a.evaluation.strat;
+  const opp = s.opp;
+  if (opp?.level === "EXCEPCIONAL" || opp?.level === "FORTE") return `Nível ${opp.label}: zona historicamente favorável à acumulação (dd ${s.ddAth.toFixed(0)}% da máxima). BEAR é contexto de risco, não impedimento — DCA integral + tranches da escada; não vender por profundidade nem idade do ciclo.`;
   if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") return "Ciclo avançado rompido com preço perto das máximas: realizar em parcelas pequenas; o núcleo permanece — vender tudo historicamente não superou o manter.";
   if (a.partialStatus === "SELL PARCIAL SUGERIDO") return "Exaustão parabólica confirmada: realização parcial sugerida (15%). Não indica fim do ciclo.";
-  if (a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO") return "Sobrevenda com estrutura de alta intacta: janela de acumulação com a melhor estatística histórica.";
+  if (opp?.level === "BOA") return `Nível BOA (dd ${s.ddAth.toFixed(0)}% com estabilização): janela favorável — DCA integral + tranche pequena da reserva.`;
+  if (s.buy.dip) return "Dip clássico (RSI<30 com regime intacto): janela de acumulação com a melhor estatística histórica do study2.";
+  if (opp?.level === "ALERTA_RISCO") return "Contexto de risco (choque/euforia): aporte-base segue; extras desligados; nenhuma venda automática.";
+  if (opp?.level === "AGUARDAR_EXTRA") return "Mercado caro para reforços: aporte integral, reservar o excedente (anti-FOMO validado).";
   if (a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO") return "Sinais iniciais de enfraquecimento, sem confirmação suficiente.";
-  if (a.evaluation.regime.regime === "BULL") return "Tendência positiva: manter e continuar os aportes — nenhum timing testado superou o DCA.";
-  return "Sem sinais claros. Mantenha a disciplina do plano.";
+  if (s.regime.regime === "BULL") return "Tendência positiva: manter e continuar os aportes — nenhum timing testado superou o DCA.";
+  return "Zona neutra: manter a disciplina do plano. BEAR é contexto de risco, não impedimento de compra.";
 }
