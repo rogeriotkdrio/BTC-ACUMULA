@@ -157,3 +157,42 @@ estados BUY = mapeamento direto dos níveis (DCA NORMAL / OPORTUNIDADE DE COMPRA
 EXCEPCIONAL / AGUARDAR COMPRAS EXTRAS / CAUTELA — SEM COMPRA EXTRA); textos de todas as abas
 reescritos a partir do mesmo objeto (Inteligência, Camadas, Resumo, Estratégia de compras,
 notificações); configurações exibem a especificação ACUMULA-2.
+
+---
+
+# CONTINUAÇÃO 2 — SELL TOPO: evidência independente e fonte única (2026-12-19)
+
+**Usuário**: SELL TOPO 20 residual inadequado numa zona EXCEPCIONAL; uma aba mostra 20 e outra 100;
+dd/idade/regime não podem pontuar para venda; não confundir risco de queda com sinal de topo.
+
+**Agente 5 (auditoria) — origem exata da divergência 20 vs 100**: o Resumo (components/engine.tsx)
+exibia `top.effScore` (camada × 0,2 em dd profundo — patch EXP-12) enquanto o painel técnico
+(EngineDetails) exibia `top.score` bruto da camada antiga (dd 40 + regime 35 + idade 25 = 100).
+Dois cálculos coexistindo — a incoerência arquitetural apontada. Além disso o score BRUTO somava
+pontos POR drawdown/idade/regime: o EXP-13 mediu 1.463 dias com score de topo elevado DENTRO de
+zona de acumulação (mediana 365d subsequente +64,7% — os "fatores de topo" marcavam, na verdade,
+zona de acumulação).
+
+**Agente 4 (história) — o que é evidência real de topo (EXP-13)**: proxies independentes —
+distribuição (estrutura rolando perto das máximas: lowerHighs/quebra de fundo), exaustão de
+momentum (MACD negativo / divergência bearish confirmada), zona de PI-cycle (SMA111 ≥ 0,95×2×SMA350).
+Alerta por evidência independente: n=44, mediana 180d após o sinal +9,0% vs +33,0% da base (flag
+deterioração real, mais seletivo e mais precoce que o antigo n=76 +29,0%). Verificação (b) parcial:
+o alerta novo não chegou ao extremo do antigo em 365d (−6,9% vs −19,4%) porque o antigo só
+disparava DEPOIS da quebra completa — ao custo dos 1.463 dias incoerentes. Verificação (c): o
+alerta novo nunca dispara em zona de acumulação (0 dias) — compatibilidade estrutural.
+
+**Agente 2 — o gate que ficou**: perder o regime BULL não pontua (não é fator), mas continua
+COMO CONDIÇÃO combinada com evidência — perda de regime isolada nunca vende; distribuição +
+exaustão + zona de máximas + regime quebrado é a conjunção muito mais estrita (SELL TOPO estrito
+por definição do projeto). Idade do ciclo: contexto, sem pontos.
+
+**Agente 6 — SELL PARCIAL**: idade também saiu dos fatores (era ela que produzia os 20 residuais);
+a camada agora só pontua evidência independente de exaustão (esticamento, RSI, ganância). Sem
+setup real = 0, coerente com "sem justificativa independente".
+
+**Síntese implementada**: fonte ÚNICA (`top.score`, `top.blocked`) — effScore eliminado (teste
+estático proíbe reintroduzi-lo); SELL TOPO = gate de zona + distribuição (40) + exaustão (30) +
+PI (15) + F&G (15); dd/idade/regime viraram contexto sem pontos; score 0 em dd profundo por
+construção; confirmed exige distribuição ≥ 0,6 E exaustão ≥ 0,5 E regime quebrado E ciclo avançado.
+Testes de coerência (5 regras do usuário) incluídos em engine.test.ts.
