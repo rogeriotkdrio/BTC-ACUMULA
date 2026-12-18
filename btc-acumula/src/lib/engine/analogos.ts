@@ -104,13 +104,17 @@ export interface AnalogResult {
   agg: { [k in "f7" | "f30" | "f90" | "f180" | "f365" | "mdd180"]: { mediana: number | null; pos_pct: number | null; n: number; min: number | null; max: number | null } };
 }
 
+/** Dias do fim da base excluídos do pool (evita auto-matching com o próprio momento — igual ao EXP-9). */
+const POOL_END_GAP = 45;
+
 /** K vizinhos mais próximos + agregados honestos (inclui os piores). */
 export function findAnalogues(snap: AnalogSnapshot, k = 40): AnalogResult {
   const { rows, mean, sd } = loadDb();
   const z = (v: number | null, col: string) => (v === null || !Number.isFinite(v) ? null : (v - mean[col]) / sd[col]);
   const dims = Object.keys(ANALOG_WEIGHTS);
   const snapZ: (number | null)[] = dims.map((d) => z(snap[d as keyof AnalogSnapshot] as number | null, d));
-  const scored = rows.map((r) => {
+  const pool = rows.slice(0, Math.max(0, rows.length - POOL_END_GAP));
+  const scored = pool.map((r) => {
     let wsum = 0;
     let acc = 0;
     dims.forEach((d, i) => {
