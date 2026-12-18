@@ -13,8 +13,14 @@ export type Tone = "green" | "orange" | "red" | "gray" | "yellow";
 export interface Intelligence {
   label: string;
   tone: Tone;
+  /** resumo curto (1-2 linhas) — a conclusão principal */
   short: string;
+  /** conclusão principal em 2-3 linhas (visual limpo) */
   explanation: string;
+  /** indicadores visuais do cenário (apenas para níveis de oportunidade) */
+  stats?: { label: string; value: string }[];
+  /** texto complementar recolhível ("Entenda o cenário") — evidências, riscos e BEAR */
+  detail?: string;
   factors: string[];
 }
 
@@ -41,17 +47,56 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
   }
   const s = a.evaluation.strat;
   const opp = s.opp;
-  // OPORTUNIDADES DE ACUMULAÇÃO — o diagnóstico dominante (filosofia: acumular, não temer)
+  // OPORTUNIDADES DE ACUMULAÇÃO — o diagnóstico dominante (filosofia: acumular, não temer).
+  // Apresentação (missão visual 2026-12-19): conclusão curta + indicadores + "Entenda o cenário".
   if (opp && (opp.level === "EXCEPCIONAL" || opp.level === "FORTE" || opp.level === "BOA")) {
     const label = opp.level === "EXCEPCIONAL" ? "OPORTUNIDADE EXCEPCIONAL DE ACUMULAÇÃO" : opp.level === "FORTE" ? "OPORTUNIDADE FORTE DE ACUMULAÇÃO" : "OPORTUNIDADE DE COMPRA";
+    const STATS: Record<string, { label: string; value: string }[]> = {
+      EXCEPCIONAL: [
+        { label: "Retorno mediano em 365 dias", value: "+123%" },
+        { label: "Resultados positivos", value: "94%" },
+        { label: "MDD180 mediano", value: "−9,2%" },
+        { label: "Amostras comparáveis", value: "876" },
+      ],
+      FORTE: [
+        { label: "Retorno mediano em 365 dias", value: "+127%" },
+        { label: "Resultados positivos", value: "79%" },
+        { label: "MDD180 mediano", value: "−17,0%" },
+        { label: "Amostras comparáveis", value: "435" },
+      ],
+      BOA: [
+        { label: "Retorno mediano em 365 dias", value: "+165%" },
+        { label: "Resultados positivos", value: "63%" },
+        { label: "MDD180 mediano", value: "−20,0%" },
+        { label: "Amostras comparáveis", value: "437" },
+      ],
+    };
+    const SHORT: Record<string, string> = {
+      EXCEPCIONAL: `Drawdown de ${(-s.ddAth).toFixed(0)}% da máxima${opp.factors.some((f) => f.key === "stabil") ? " com estabilização confirmada" : ""}: a melhor zona estatística já mapeada pelo app, mesmo em tendência de baixa.`,
+      FORTE: `Drawdown de ${(-s.ddAth).toFixed(0)}% da máxima: confluência favorável à acumulação, com pacing em tranches.`,
+      BOA: `Drawdown de ${(-s.ddAth).toFixed(0)}% da máxima com estabilização: janela favorável moderada.`,
+    };
+    const short = SHORT[opp.level];
+    const stats = STATS[opp.level];
+    const stabil = opp.factors.some((f) => f.key === "stabil");
+    const detail = [
+      opp.verdict,
+      `Execução: DCA integral como base + tranches da escada da reserva com teto mensal — nunca tudo de uma vez (MAE90 mediano −21% das compras extras). ${stabil ? "Estabilização de preço (RSI↑ e fechamento↑) está ativa — a confirmação com evidência (§11/§12)." : "Sem estabilização neste candle: ela melhora o momento de entrada, mas não é exigida em profundidade extrema."}`,
+      BEAR_NOTE,
+      opp.risks,
+      `O que mudaria o veredito: ${opp.whatWouldChange.replace("Mudaria o veredito: ", "")}`,
+      `Fontes: EXP-9 (analogias, K=60) · EXP-10 (níveis calibrados, mediana 180d monotônica) · dataset QA'd 2010-2026. Análise probabilística — NUNCA ordem de compra.`,
+    ].join("\n\n");
     return {
       label,
       tone: "green",
-      short: `Drawdown de ${(-s.ddAth).toFixed(0)}% da máxima${opp.factors.some((f) => f.key === "stabil") ? " com estabilização" : ""}: zona historicamente favorável (nível ${opp.label}).`,
-      explanation: `${opp.verdict} ${BEAR_NOTE} A rega de execução vem da escada: tranches com teto mensal, nunca tudo de uma vez (MAE90 mediano −21%). Análise probabilística, não ordem.`,
+      short,
+      explanation: short,
+      stats,
+      detail,
       factors: [
         ...opp.factors.map((f) => `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
-        ...opp.contra.slice(0, 2).map((f) => `Cautela: ${f.label}`),
+        ...opp.contra.map((f) => `Cautela: ${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`),
         s.fng !== null ? `F&G: ${s.fng} (contexto — nunca libera tranche)` : "F&G indisponível",
       ],
     };

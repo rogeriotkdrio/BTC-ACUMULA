@@ -103,7 +103,7 @@ export default function MarketPage() {
             <p className="mt-3 text-sm">
               {ev.regime.regime === "BULL" && "Tendência de longo prazo positiva. Nesta fase o app evita sinais de venda só porque o RSI está alto ou o preço está esticado."}
               {ev.regime.regime === "TRANSICAO" && "Tendência indefinida: o preço e as médias de longo prazo não concordam. Sinais de compra e de venda seguem seus filtros normais."}
-              {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa. Recuperações temporárias não encerram o mercado baixista: aqui NÃO se compra dip por impulso (evidência: RSI<30 em bear não tem vantagem estatística) e o alerta estrutural tende a ficar ativo."}
+              {ev.regime.regime === "BEAR" && "Tendência de longo prazo negativa — CONTEXTO de risco, não impedimento de compra. Quedas continuam no curto prazo (mediana 180d +4,0% em BEAR vs +38,6% fora dele), mas regime e atratividade são dimensões diferentes: o que decide a acumulação é a PROFUNDIDADE e a estabilização, avaliadas no Motor de oportunidade abaixo. Evidência (EXP-14): dip RASO em bear (queda <40% da máxima) continuou caindo em 10/10 casos históricos (365d −29,5%); já dd PROFUNDO em BEAR é zona FORTE de acumulação (365d +58,8%, 74% positivos). O alerta estrutural não é recomendação de evitar compras: ele só investiga topo perto das máximas e está bloqueado em dd profundo."}
             </p>
             <p className="mt-2 text-sm">
               {ev.strat.opp ? (

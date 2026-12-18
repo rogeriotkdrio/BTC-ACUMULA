@@ -241,6 +241,26 @@ describe("compra dirigida por regime (evidência study2)", () => {
     expect(fired).toBe(true);
   });
 
+  it("EXP-14: hierarquia regime × oportunidade — Inteligência com stats, detail recolhível e conclusão curta", () => {
+    const r = get("bear");
+    const a = analyze({ h1: generateHourly(SCENARIOS.bear), h4: to4h(generateHourly(SCENARIOS.bear)), d: toDaily(generateHourly(SCENARIOS.bear)), w: toWeekly(toDaily(generateHourly(SCENARIOS.bear))) });
+    const intel = marketIntelligence(a);
+    // regime BEAR + dd profundo ⇒ diagnóstico dominante é OPORTUNIDADE (não alerta de venda)
+    expect(intel.label).toContain("OPORTUNIDADE");
+    expect(intel.stats).toHaveLength(4);
+    expect(intel.explanation.length).toBeLessThan(240); // conclusão curta
+    expect(intel.detail).toContain("BEAR MARKET é contexto de risco"); // BEAR explicado sem repetição
+    expect(intel.detail).toContain("Riscos medidos"); // alertas de risco preservados
+    expect(intel.factors.length).toBeGreaterThan(2);
+  });
+
+  it("EXP-14 (guarda estática): a aba Regime não afirma mais que RSI<30 em BEAR 'não tem vantagem' sem nuance", () => {
+    const mercado = readFileSync(join(process.cwd(), "src/app/mercado/page.tsx"), "utf8");
+    expect(mercado.includes("não tem vantagem estatística")).toBe(false);
+    expect(mercado.includes("EXP-14")).toBe(true);
+    expect(mercado.includes("não impedimento de compra")).toBe(true);
+  });
+
   it("cenário da contradição (dd −64,7% · RSI 27 · BEAR · sem estabilização): FORTE confirmado com score ≥ 80 — antes era score 29/MONITORANDO", () => {
     const o = classifyOpportunity({
       ddAth: -64.7,

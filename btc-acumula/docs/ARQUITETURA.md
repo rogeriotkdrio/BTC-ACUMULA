@@ -73,6 +73,9 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
 - `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
   em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- **Hierarquia regime × oportunidade (EXP-14)**: aba Regime = contexto de tendência; Motor =
+  atratividade; dip raso em BEAR é o perigo real (10/10 históricos seguiram caindo) — profundidade
+  decide, não regime; Inteligência de mercado com conclusão curta + indicadores + "Entenda o cenário".
 - **SELL TOPO por evidência independente (EXP-13)**: gate de zona (dd_ATH > −25) + distribuição +
   exaustão + PI; dd/idade/regime só contexto (1.463 dias do score antigo eram zona de acumulação);
   fonte única `top.score`/`top.blocked` (effScore proibido por teste); SELL PARCIAL sem idade como fator.

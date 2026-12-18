@@ -196,3 +196,34 @@ estático proíbe reintroduzi-lo); SELL TOPO = gate de zona + distribuição (40
 PI (15) + F&G (15); dd/idade/regime viraram contexto sem pontos; score 0 em dd profundo por
 construção; confirmed exige distribuição ≥ 0,6 E exaustão ≥ 0,5 E regime quebrado E ciclo avançado.
 Testes de coerência (5 regras do usuário) incluídos em engine.test.ts.
+
+---
+
+# CONTINUAÇÃO 3 — hierarquia regime × oportunidade + EXP-14 (2026-12-19)
+
+**Usuário**: a aba Regime ainda diz "aqui NÃO se compra dip por impulso (RSI<30 em bear não tem
+vantagem estatística)" — contradiz o Motor em EXCEPCIONAL. Regime de tendência e atratividade de
+acumulação são DIMENSÕES DIFERENTES; testem a afirmação com dados.
+
+**Agente 4 (história) — EXP-14 (`research/exp14_rsi_bear.py`)**: hipótese testada em 5 horizontes,
+FULL e OOS. Resultado: RSI<30 & BEAR (todo): 180d −8,5% (44% pos) — pior que o baseline +32,2%;
+365d +49,8% (69,6% pos). **A nuance que a frase escondia**: dip RASO em BEAR (queda <40% da máxima)
+continuou caindo em **10/10 casos** (365d −29,5%; 0% positivos) — esse é o perigo real; já
+RSI<30 & BEAR & dd≤−40 (profundo): 365d **+58,8% (74,4% positivos)** — acima do baseline do próprio
+BEAR (57,3%). Veredicto: a frase genérica é PARCIALMENTE VERDADEIRA (vale só para o dip raso);
+o que decide é a PROFUNDIDADE, não o regime. O gate do dip clássico (BULL/TRANS) permanece por
+evidência (evita exatamente os 10/10), e o dip profundo em BEAR já é zona FORTE pelos níveis —
+nada é proibido por regime; a frase foi reescrita com os números.
+
+**Agente 3 — hierarquia implementada**: aba Regime = contexto de tendência + riscos + ponte
+explícita para o Motor ("não impedimento de compra; o que decide é profundidade/estabilização");
+alerta estrutural descrito como investigação de topo perto das máximas (bloqueado em dd profundo) —
+nunca como "evitar compras". Camadas: "CONTEXTO DE BAIXA — DCA ATIVO". Nenhuma aba restante trata
+BEAR como impedimento (varredura: diario/simulador OK; textos "evite impulsos" são anti-FOMO
+genéricos, não anti-compra).
+
+**Agente 5 — visual da Inteligência (sem lógica)**: card refeito — título em destaque, conclusão
+curta (2-3 linhas), 4 indicadores visuais (365d / positivos / MDD180 / amostras por nível, dados
+do EXP-10) e seção recolhível "Entenda o cenário" com veredito completo, execução, BEAR_NOTE,
+riscos, o-que-mudaria-o-veredito e fatores. Zero alteração em cálculos, scores, critérios ou
+recomendações (testes 104/104 incluem guardas estáticas do texto do Regime e da estrutura do card).

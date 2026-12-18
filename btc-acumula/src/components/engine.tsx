@@ -17,18 +17,36 @@ export function IntelligenceCard({ a }: { a: AnalysisResult }) {
         <div className="text-base font-black leading-tight">{i.label}</div>
         <div className="mt-0.5 text-xs opacity-90">{i.short}</div>
       </div>
+      {i.stats && i.stats.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {i.stats.map((s) => (
+            <div key={s.label} className="rounded-2xl bg-card2 p-2.5 text-center">
+              <div className="text-sm font-black text-up">{s.value}</div>
+              <div className="mt-0.5 text-[10px] leading-tight text-muted">{s.label}</div>
+            </div>
+          ))}
+        </div>
+      )}
       <p className="mt-3 text-sm leading-relaxed">{i.explanation}</p>
-      {i.factors.length > 0 && (
+      {(i.detail || i.factors.length > 0) && (
         <>
           <button onClick={() => setOpen(!open)} className="mt-3 flex items-center gap-1 text-xs font-bold text-gold">
-            {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Fatores que contribuíram
+            {open ? <ChevronUp size={14} /> : <ChevronDown size={14} />} Entenda o cenário
           </button>
           {open && (
-            <ul className="mt-2 space-y-1 text-xs text-muted">
-              {i.factors.map((f) => (
-                <li key={f}>• {f}</li>
-              ))}
-            </ul>
+            <div className="mt-2 space-y-2">
+              {i.detail && <p className="whitespace-pre-line text-xs leading-relaxed text-muted">{i.detail}</p>}
+              {i.factors.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Fatores que contribuíram</p>
+                  <ul className="mt-1 space-y-1 text-xs text-muted">
+                    {i.factors.map((f) => (
+                      <li key={f}>• {f}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
         </>
       )}
