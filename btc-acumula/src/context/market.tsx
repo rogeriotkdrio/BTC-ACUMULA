@@ -38,6 +38,8 @@ interface MarketCtx {
   refreshing: boolean;
   demo: boolean;
   now: number;
+  /** F&G real: últimos ~35 valores diários (antigo → recente) — evolução 7/14/30d */
+  fngHistory: number[];
   refresh: (force?: boolean) => Promise<void>;
   getChartCandles: (i: Interval) => Promise<Candle[]>;
 }
@@ -52,6 +54,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
   const [candles, setCandles] = useState(none);
   const [dBrl, setDBrl] = useState<Candle[]>([]);
   const fngRef = useRef<number | null>(null);
+  const [fngHistory, setFngHistory] = useState<number[]>([]);
   const [analysis, setAnalysis] = useState<AnalysisResult>(() => emptyResult("Aguardando dados de mercado da Binance."));
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -123,7 +126,10 @@ export function MarketProvider({ children }: { children: ReactNode }) {
         // Medo & Ganância REAL (alternative.me, sem credenciais) — contexto do motor
         if (!demo) {
           const fg = await cachedFng(force);
-          if (fg) fngRef.current = fg.value;
+          if (fg) {
+            fngRef.current = fg.value;
+            if (fg.history?.length) setFngHistory(fg.history);
+          }
         }
       } finally {
         busy.current = false;
@@ -221,6 +227,7 @@ export function MarketProvider({ children }: { children: ReactNode }) {
     refreshing,
     demo,
     now,
+    fngHistory,
     refresh,
     getChartCandles,
   };

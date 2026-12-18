@@ -65,6 +65,13 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   validado no ciclo real (2021-05, 2025-11, 2026-02).
 - RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
 
+## DCA quantitativo (estudo §12)
+- Reserva de oportunidade é **autofinanciada** (desviar renda custou −19,5% a −25% BTC em 9 anos).
+- `lumpPlan()` (Acumulação): capital extra hoje ⇒ lump sum, EXCETO entrada em BEAR/dd profundo ⇒ 3 parcelas.
+- `reserveLadder()`: escada −30/−40/−50/−60/−70% (20-30% da reserva por nível), teto mensal, confirmação
+  por ESTABILIZAÇÃO (RSI↑&close↑); F&G (nível ou tendência 7/14/30d) nunca libera tranche (§12).
+- Carteira exibe as 9 métricas da regra D (BTC por R$1k, máxima perda histórica via snapshots diários etc.).
+
 ## Profundidade de drawdown e análise de oportunidade
 `drawdownATH` (cummax da janela diária carregada) mede a profundidade REAL de ciclo — o dd365 subestima
 quando o topo tem >1 ano (dez/2026: −54,6% vs −64,7% real). O card "Análise de oportunidade" (Acumulação)

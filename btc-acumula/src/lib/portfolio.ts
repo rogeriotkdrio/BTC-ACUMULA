@@ -127,3 +127,76 @@ export function equitySeries(txs: Transaction[], daily: { date: string; close: n
   }
   return out;
 }
+
+// ---------------- Métricas de acumulação (regra D da auditoria — dca_models_study §12) ----------------
+
+/** Drawdown máximo (%) de uma série de patrimônio — 0 se série vazia. */
+export function maxDrawdown(values: number[]): number {
+  let peak = -Infinity;
+  let dd = 0;
+  for (const v of values) {
+    if (v > peak) peak = v;
+    if (peak > 0) dd = Math.min(dd, (v / peak - 1) * 100);
+  }
+  return dd;
+}
+
+export interface EquitySnapshot {
+  /** data ISO (yyyy-mm-dd) — 1 registro por dia */
+  date: string;
+  value: number;
+}
+
+/** Registra/atualiza o snapshot diário do patrimônio (substitui o registro do mesmo dia). */
+export function recordSnapshot(list: EquitySnapshot[], date: string, value: number): EquitySnapshot[] {
+  if (!Number.isFinite(value)) return list;
+  const idx = list.findIndex((x) => x.date === date);
+  const next = [...list];
+  if (idx >= 0) next[idx] = { date, value };
+  else next.push({ date, value });
+  return next;
+}
+
+export interface AccumulationMetrics {
+  btcTotal: number;
+  investedTotal: number;
+  avgPrice: number;
+  equityBrl: number | null;
+  equityUsd: number | null;
+  /** rentabilidade sobre o capital efetivamente investido (%) */
+  returnPct: number | null;
+  reserveAvailable: number;
+  /** % da reserva já utilizada (0-100) */
+  reserveUsedPct: number;
+  /** BTC acumulado por R$ 1.000 investido */
+  btcPer1000: number | null;
+  /** máxima perda histórica do patrimônio (%) — desde o primeiro snapshot registrado */
+  maxPortfolioDd: number | null;
+  ddHistoryDays: number;
+}
+
+export function accumulationMetrics(
+  pos: Position,
+  reserve: { balance: number; deposited: number; used: number },
+  valueBrl: number | null,
+  usdBrl: number | null,
+  snapshots: EquitySnapshot[],
+): AccumulationMetrics {
+  const invested = pos.totalBought;
+  const btcPer1000 = invested > 0 ? (pos.qty / invested) * 1000 : null;
+  const returnPct = invested > 0 && valueBrl !== null ? ((valueBrl + reserve.balance) / invested - 1) * 100 : null;
+  const eqUsd = valueBrl !== null && usdBrl && usdBrl > 0 ? valueBrl / usdBrl : null;
+  return {
+    btcTotal: pos.qty,
+    investedTotal: invested,
+    avgPrice: pos.avgPrice,
+    equityBrl: valueBrl,
+    equityUsd: eqUsd,
+    returnPct,
+    reserveAvailable: reserve.balance,
+    reserveUsedPct: reserve.deposited > 0 ? (reserve.used / reserve.deposited) * 100 : 0,
+    btcPer1000,
+    maxPortfolioDd: snapshots.length >= 2 ? maxDrawdown(snapshots.map((x) => x.value)) : null,
+    ddHistoryDays: snapshots.length,
+  };
+}

@@ -310,6 +310,56 @@ nunca tem base estatística. OOS 2023-2026: S4b/S4+S5 +0,4-0,5% BTC (consistente
    sugestão de redução); card "Análise de oportunidade" com tabela de profundidades na Acumulação; tile
    dd_ATH nos detalhes do motor.
 
+## 12. DCA como estratégia quantitativa (orientação da auditoria — dca_models_study.py)
+
+**Declaração base (auditada)**: para aportes mensais com dinheiro de renda, o DCA integral sem vendas
+automáticas foi a estratégia mais robusta entre as testadas em 9 anos de dados reais — não por maximizar
+lucro pontual, mas por nenhuma alternativa superá-lo de forma replicável fora da amostra de desenvolvimento.
+
+### SIT. 1 — Aportes recorrentes: 4 modelos com o MESMO capital (FULL 2018-2026, R$3k/mês, taxas)
+
+| Modelo | BTC final | vs base | Reserva parada |
+|---|---|---|---|
+| 1. DCA tradicional (100% imediato) | **19,343** | **base** | 0 |
+| 2. DCA + Buy the Dip (reserva 30% em escada) | 15,579 | **−19,5%** | R$ 19.120 |
+| 3. DCA adaptativo (mult por dd, autofinanciado) | 19,339 | −0,0% (OOS **+0,4%**) | 0 |
+| 4. DCA orçamento dinâmico (60/40) | 14,516 | **−25,0%** | R$ 38.959 |
+
+**Conclusão central (regra B refinada)**: reserva de oportunidade SÓ se autofinancia (desviar renda para
+reserva parada custou −19,5% a −25% de BTC em 9 anos). O modelo adaptativo que só desvia perto das máximas
+(multiplicador 0,6× quando dd raso) empata com o base e é a única adição replicável fora da amostra.
+
+### SIT. 2 — Capital disponível hoje: lump sum vs parcelado (R$36.000, 167 janelas 2011-2024, horizonte 24m)
+
+| Entrada | Lump (mediana) | Melhor parcelado | Lump vence |
+|---|---|---|---|
+| BULL (n=98) | R$ 113.263 | R$ 107.766 | 58% |
+| TRANS (n=24) | R$ 145.042 | R$ 119.735 | 50% |
+| **BEAR (n=45)** | R$ 148.217 | **R$ 152.405 (3m)** | **40%** |
+
+**Conclusão**: capital extra hoje ⇒ investir de uma vez na maioria dos casos; **EXCEÇÃO validada: entrada
+em BEAR/dd profundo ⇒ 3 parcelas mensais** (queda continua; parcelar melhora a mediana). Implementado como
+`lumpPlan()` com sugestão interativa na Acumulação.
+
+### SIT. 3 — Confirmações (regra C): F&G evolução NÃO adiciona; estabilização de preço sim
+
+Condição (sempre com dd_ATH ≤ −40%, mediana 180d, n): base +38,9% (n=3.519) · F&G≤25: +10,6% (n=566) ·
+F&G≤40 subindo 7d: +16,2% · subindo 14d: +15,9% · subindo 30d: +19,2% · F&G≤25 subindo: +13,7%.
+**Todas as confirmações por F&G (nível ou tendência 7/14/30d) PIORAM a mediana** — o medo persiste durante
+a queda, e dias de F&G≤25 dentro de dd profundo são dias medianamente piores. A confirmação com evidência
+continua sendo a ESTABILIZAÇÃO DE PREÇO (§11: faixa −50..−40 com RSI↑&close↑ → 365d +166,8% vs +109,9%).
+O app agora: F&G real exibe evolução 7/14/30d como CONTEXTO; tranche da escada só libera com estabilização.
+
+### Regras A-D implementadas no app
+- **A**: aporte-base nunca cancelado (texto explícito no Planejamento; aporte recorrente ≠ extra).
+- **B**: `reserveLadder()` — escada −30/−40/−50/−60/−70% com transfas de 20-30% da reserva, teto mensal
+  (nunca esgota a reserva numa queda), confirmação por estabilização, reserva zerada avisa com evidência.
+- **C**: F&G histórico (limit=35) com evolução 7/14/30d exibida como contexto; indicadores = confirmação.
+- **D**: card "Métricas de acumulação" na Carteira com as 9 métricas pedidas: BTC acumulada, custo total,
+  preço médio, patrimônio R$/US$, rentabilidade sobre investido (incl. reserva), reserva disponível e
+  % utilizada, BTC por R$1.000 investido, máxima perda histórica (snapshots diários no aparelho) e
+  contexto de ciclo via Análise de oportunidade.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

@@ -16,6 +16,8 @@ import { to4h, toDaily, toWeekly } from "../market/aggregate";
 import { analyze, buildContext, deriveStatus, evaluateAt, initialState, replay, type SignalEvent } from "./engine";
 import { belowCountFromDist } from "./util";
 import { accumulationOpportunity, DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
+import { lumpPlan, reserveLadder } from "../planning";
+import { accumulationMetrics, maxDrawdown, recordSnapshot } from "../portfolio";
 import { DEFAULT_SETTINGS } from "../types";
 
 const run = (name: string) => {
@@ -273,13 +275,15 @@ describe("análise de oportunidade por profundidade (drawdown_study)", () => {
     expect(o.trancheBRL).toBeLessThanOrEqual(3000); // teto de 1 aporte mensal
   });
 
-  it("dd moderado (−45) sem estabilização/F&G: tranche liberada (dd ≤ −50 falso, F&G > 25 falso → espera)", () => {
-    const o = accumulationOpportunity(-45, 40, 3000, 20000);
+  it("dd moderado (−45): tranche exige ESTABILIZAÇÃO — F&G baixo NÃO libera (estudo §12)", () => {
+    const o = accumulationOpportunity(-45, 40, 3000, 20000, false);
     expect(o.level).toBe("PROFUNDA");
     expect(o.trancheBRL).toBe(0);
-    expect(o.trancheReason).toContain("estabilização");
-    const o2 = accumulationOpportunity(-45, 20, 3000, 20000); // F&G ≤ 25 libera
-    expect(o2.trancheBRL).toBeGreaterThan(0);
+    expect(o.trancheReason).toContain("ESTABILIZAÇÃO");
+    const oFng = accumulationOpportunity(-45, 8, 3000, 20000, false); // F&G ≤ 25 NÃO libera mais
+    expect(oFng.trancheBRL).toBe(0);
+    const oStab = accumulationOpportunity(-45, 40, 3000, 20000, true); // estabilização libera
+    expect(oStab.trancheBRL).toBeGreaterThan(0);
   });
 
   it("dd raso: sem tranche e sem recomendação de reforço; sem dados → neutro", () => {
@@ -294,6 +298,86 @@ describe("análise de oportunidade por profundidade (drawdown_study)", () => {
   it("tranca capada pela reserva: 25% de reserva pequena < teto mensal", () => {
     const o = accumulationOpportunity(-75, 10, 3000, 800);
     expect(o.trancheBRL).toBe(200); // 25% de 800
+  });
+});
+
+describe("capital extra hoje: lumpPlan (estudo §12, 167 janelas)", () => {
+  it("em BULL/TRANS: investir de uma vez (lump vence 58%/50% das janelas)", () => {
+    const a = lumpPlan(36000, "BULL", -15);
+    expect(a.mode).toBe("lump");
+    expect(a.parcels).toBe(1);
+    const b = lumpPlan(36000, "TRANS", -20);
+    expect(b.mode).toBe("lump");
+  });
+
+  it("em BEAR ou dd profundo: 3 parcelas (lump vence só 40% em BEAR; mediana do parcelado melhor)", () => {
+    const a = lumpPlan(36000, "BEAR", -20);
+    expect(a.mode).toBe("parcels");
+    expect(a.parcels).toBe(3);
+    const b = lumpPlan(36000, "TRANS", -55); // dd_ATH ≤ −50 também vira parcelado
+    expect(b.mode).toBe("parcels");
+  });
+
+  it("valor zero/inválido: neutro com orientação", () => {
+    const a = lumpPlan(0, "BULL", -10);
+    expect(a.amount).toBe(0);
+    expect(a.reason).toContain("Informe um valor");
+  });
+});
+
+describe("reserva em escada (regra B — preserva para quedas maiores)", () => {
+  it("sem estabilização: tranche 0 com justificativa (F&G não é confirmação)", () => {
+    const r = reserveLadder(20000, -55, false, 0, 3000);
+    expect(r.tranche).toBe(0);
+    expect(r.reason).toContain("ESTABILIZAÇÃO");
+  });
+
+  it("estabilização + dd −55%: tranche de 25% da reserva, capada ao teto mensal", () => {
+    const r = reserveLadder(20000, -55, true, 0, 3000);
+    expect(r.tranche).toBe(3000); // min(20000×0.25=5000, teto 3000, reserva) = 3000
+    const r2 = reserveLadder(8000, -55, true, 0, 3000);
+    expect(r2.tranche).toBe(2000); // 25% de 8000
+  });
+
+  it("dd raso (> −30%): escada não libera; reserva zerada: 0 com explicação da evidência", () => {
+    expect(reserveLadder(20000, -20, true, 0, 3000).tranche).toBe(0);
+    const z = reserveLadder(0, -55, true, 0, 3000);
+    expect(z.tranche).toBe(0);
+    expect(z.reason).toContain("−19,5%");
+  });
+
+  it("teto mensal já utilizado: tranche 0 (nunca esgota a reserva numa queda)", () => {
+    expect(reserveLadder(20000, -55, true, 3000, 3000).tranche).toBe(0);
+  });
+});
+
+describe("métricas de acumulação (regra D)", () => {
+  it("maxDrawdown: pico→fundo correto", () => {
+    expect(maxDrawdown([100, 120, 80, 90, 60, 110])).toBeCloseTo(-50, 9); // 120→60
+    expect(maxDrawdown([100])).toBe(0);
+    expect(maxDrawdown([])).toBe(0);
+  });
+
+  it("recordSnapshot: substitui o mesmo dia e preserva histórico", () => {
+    let l = recordSnapshot([], "2026-01-01", 100);
+    l = recordSnapshot(l, "2026-01-02", 120);
+    l = recordSnapshot(l, "2026-01-02", 130); // substitui
+    expect(l).toHaveLength(2);
+    expect(l[1].value).toBe(130);
+  });
+
+  it("accumulationMetrics: 9 métricas coerentes (BTC/R$1k, reserva usada, dd histórico)", () => {
+    const pos = { qty: 0.5, costBasis: 50000, avgPrice: 100000, realized: 0, totalBought: 50000, totalSoldNet: 0 };
+    const m = accumulationMetrics(pos as never, { balance: 1000, deposited: 4000, used: 1000 }, 60000, 5, [
+      { date: "2026-01-01", value: 80000 },
+      { date: "2026-01-02", value: 60000 },
+    ]);
+    expect(m.btcTotal).toBe(0.5);
+    expect(m.btcPer1000).toBeCloseTo(0.01, 9); // 0.5/50000×1000
+    expect(m.reserveUsedPct).toBeCloseTo(25, 9);
+    expect(m.maxPortfolioDd).toBeCloseTo(-25, 9); // 80000→60000
+    expect(m.equityUsd).toBeCloseTo(12000, 9);
+    expect(m.returnPct).toBeCloseTo(22, 9); // (60000+1000)/50000−1
   });
 });
 
