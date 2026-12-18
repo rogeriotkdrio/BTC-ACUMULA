@@ -257,6 +257,59 @@ dd −54,6% / F&G 6 — perto do gatilho (precisa RSI≤25), que dispara caso ha
    Justificativa: benefício comportamental (disciplina de comprar mais quando há pânico e menos quando
    há euforia) com custo estatístico ≈ zero — nunca como "estratégia superior".
 
+## 11. Estudo drawdown_study.py + redesenho da profundidade (pedido do usuário, 2026-12-18)
+
+**Correção de métrica**: profundidade de ciclo deve ser medida vs **máxima histórica** (`drawdownATH`,
+cummax), não vs janela de 365d — em 2026-12 o dd365 mostra −54,6% enquanto o dd_ATH real é **−64,7%**
+(ATH 124.659 de out/2025, >1 ano atrás). O app agora calcula ambos.
+
+### STUDY 1 — retorno futuro por profundidade (mediana, todos os regimes; n = dias na faixa)
+
+| Faixa dd_ATH | n | 180d | 365d |
+|---|---|---|---|
+| (−15, 0] | 1.183 | +17,8% | +22,3% |
+| (−30, −15] | 654 | +38,4% | +84,0% |
+| (−40, −30] | 541 | +17,1% | +123,7% |
+| (−50, −40] | 895 | +23,8% | +109,9% |
+| (−60, −50] | 826 | +23,4% | +122,0% |
+| (−70, −60] | 903 | +26,9% | +92,3% |
+| (−100, −70] | 994 | **+64,2%** | **+135,0%** |
+
+Condições que importam: em **BEAR** profundo (−70..−100): 180d +69,4% (n=752); com **estabilização**
+(RSI↑ & close↑) a faixa (−50,−40] salta para 365d **+166,8%**; **F&G ≤ 25 continua ruim** mesmo em dd
+profundo (180d negativo na maioria das faixas — o medo persiste durante a queda). Nota: BTC passa a
+maioria do tempo em drawdown (mediana histórica dd_ATH = −47%).
+
+### STUDY 2 — os 5 comportamentos pedidos, MESMO capital (R$3k/mês, taxas, 2018-2026, reserva contabilizada)
+
+| Comportamento | BTC final | vs manter+DCA | Custo médio | Observação |
+|---|---|---|---|---|
+| **S2/S3 Manter integral + DCA normal** | **19,343** | **base** | R$ 16.595 | benchmark |
+| S1 Vender 15% ao perder regime BULL (dd raso, reentrada) | 18,277 | **−5,5%** | R$ 34.119 | vender → recomprar mais caro; em dd profundo seria pior |
+| S4 DCA progressivo por profundidade (escada 0,6-4×, teto 2×/mês) | 19,348 | +0,0% | R$ 16.591 | ≈ DCA; reserva só se forma perto das máximas |
+| S4b S4 + exigir estabilização | 19,330 | −0,1% | R$ 16.606 | idem |
+| S5 Reserva 60/40 + tranches em F&G≤25 | 17,491 | **−9,6%** | R$ 17.972 | adiar 40% custa; medo engana (MAE90 −26,4%) |
+| S4+S5 combinado | **19,415** | **+0,4%** | R$ 16.777 | única adição que não perde; MAE90 das extras −21,1% |
+
+**Resposta à pergunta central**: manter + DCA integral acumula mais BTC; a única adição com evidência é o
+**reforço em tranches por profundidade+estabilização** (+0,4% BTC, nunca pior nas 3 janelas) — análise, não
+ordem. Vender por quebra de regime (mesmo dd raso) custa −5,5% BTC; vender em dd profundo/idade avançada
+nunca tem base estatística. OOS 2023-2026: S4b/S4+S5 +0,4-0,5% BTC (consistentes), S1 −4,1%, S5 −15,6%.
+
+### Mudanças no motor (implementadas)
+
+1. **`drawdownATH`** adicionado aos indicadores (cummax da janela carregada ≈ 2,7 anos no diário).
+2. **Alerta estrutural sensível à profundidade**: só pode sugerir redução com dd_ATH > −25% (perto das
+   máximas). Em dd profundo, romper o regime BULL vira **"DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO"** (nunca
+   venda). Idade do ciclo sozinha nunca reduz posição (agora explícito nas checks).
+3. **Capitulação** recalibrada: dd medido vs máxima histórica (≤ −50%).
+4. **Módulo `accumulationOpportunity`**: responde a pergunta central com estatística da faixa atual e
+   tranche sugerida (25% da reserva, teto 1 aporte mensal, condicionada a estabilização/F&G≤25) — análise
+   informativa, nunca ordem.
+5. **UI**: card "OPORTUNIDADE DE ACUMULAÇÃO EM DRAWDOWN PROFUNDO" na inteligência (antes de qualquer
+   sugestão de redução); card "Análise de oportunidade" com tabela de profundidades na Acumulação; tile
+   dd_ATH nos detalhes do motor.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

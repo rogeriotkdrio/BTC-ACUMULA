@@ -34,6 +34,23 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
     };
   }
   const s = a.evaluation.strat;
+  // DRAWDOWN PROFUNDO: a análise de oportunidade vem ANTES de qualquer sugestão de redução
+  // (estudo research/drawdown_study.py: vender em dd profundo/quebra de regime custou −5,5% BTC)
+  if (s.ddAth <= -40 && s.regime.regime !== "BULL") {
+    return {
+      label: "OPORTUNIDADE DE ACUMULAÇÃO EM DRAWDOWN PROFUNDO",
+      tone: "green",
+      short: `Queda de ${(-s.ddAth).toFixed(0)}% da máxima histórica: historicamente zona de maior acumulação.`,
+      explanation:
+        `O preço está ${(-s.ddAth).toFixed(0)}% abaixo da máxima (faixa "${s.ddAth <= -70 ? "EXTREMA" : s.ddAth <= -60 ? "MUITO PROFUNDA" : "PROFUNDA"}"): a mediana histórica desta faixa é +${s.ddAth <= -70 ? "64,2" : s.ddAth <= -60 ? "26,9" : "23,4"}% em 180 dias. Resposta à pergunta central: manter e continuar o DCA integral, com tranches PEQUENAS da reserva (25%, teto de 1 aporte mensal) quando houver estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25 — nunca tudo de uma vez. NÃO vender: quebrar o regime e vender custou −5,5% de BTC no histórico; idade do ciclo e profundidade nunca são motivos de venda. O preço pode cair mais (mediana de −21% nos 90d seguintes às compras extras) — análise probabilística, não ordem.`,
+      factors: [
+        `Drawdown vs máxima histórica: ${s.ddAth.toFixed(0)}%`,
+        `Regime: ${s.regime.label}`,
+        s.fng !== null ? `F&G: ${s.fng} (${s.fng <= 25 ? "medo extremo — tranche liberada" : "aguardar F&G ≤ 25 ou estabilização"})` : "F&G indisponível",
+        `RSI diário: ${s.rsi.toFixed(0)}${s.rsi <= 25 ? " — capitulação histórica (janela de acumulação ativa)" : ""}`,
+      ],
+    };
+  }
   if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") {
     return {
       label: "ALERTA ESTRUTURAL — CICLO AVANÇADO ROMPIDO",
@@ -228,7 +245,8 @@ export function accumulationAdvice(a: AnalysisResult): StrategyAdvice {
 /** Texto curto para o resumo da estratégia (Início). */
 export function strategyInterpretation(a: AnalysisResult): string {
   if (!a.ready || !a.evaluation) return "Análise indisponível — aguardando dados.";
-  if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") return "Ciclo avançado rompido: realizar em parcelas pequenas; o núcleo permanece — vender tudo historicamente não superou o manter.";
+  if (a.evaluation.strat.ddAth <= -40 && a.evaluation.regime.regime !== "BULL") return "Drawdown profundo: zona historicamente favorável à acumulação — manter DCA e tranches pequenas da reserva; não vender por profundidade nem idade do ciclo.";
+  if (a.topStatus === "ALERTA ESTRUTURAL ATIVO") return "Ciclo avançado rompido com preço perto das máximas: realizar em parcelas pequenas; o núcleo permanece — vender tudo historicamente não superou o manter.";
   if (a.partialStatus === "SELL PARCIAL SUGERIDO") return "Exaustão parabólica confirmada: realização parcial sugerida (15%). Não indica fim do ciclo.";
   if (a.buyStatus === "DIP CONFIRMADO" || a.buyStatus === "JANELA DE ACUMULAÇÃO") return "Sobrevenda com estrutura de alta intacta: janela de acumulação com a melhor estatística histórica.";
   if (a.partialStatus === "EXAUSTÃO EM FORMAÇÃO" || a.topStatus === "ESTRUTURA EM DETERIORAÇÃO") return "Sinais iniciais de enfraquecimento, sem confirmação suficiente.";

@@ -8,7 +8,7 @@ import { Badge, Btn, Card, Empty, Field, Progress, Select, Sheet, Stat, Title, t
 import { useApp } from "@/context/app";
 import { useMarket } from "@/context/market";
 import { accumulationAdvice, marketIntelligence } from "@/lib/engine/explore";
-import { dynamicDcaSuggestion } from "@/lib/engine/strategy";
+import { accumulationOpportunity, DEPTH_TIERS, dynamicDcaSuggestion } from "@/lib/engine/strategy";
 import { fmtBrl, fmtBtc, fmtDate, fmtNum, fmtPct, fmtUsd, parseNum, todayIso, uid } from "@/lib/format";
 import { computePosition, valuate } from "@/lib/portfolio";
 import { goalProgress, simulate, splitMonthly, summarizeReserve, validateReserve } from "@/lib/planning";
@@ -18,6 +18,7 @@ export default function AccumulationPage() {
   return (
     <>
       <Advice />
+      <Opportunity />
       <Planning />
       <Reserve />
       <Simulator />
@@ -65,6 +66,59 @@ function nextDate(day: number) {
   let d = new Date(n.getFullYear(), n.getMonth(), Math.min(day, 28));
   if (d < new Date(n.getFullYear(), n.getMonth(), n.getDate())) d = new Date(n.getFullYear(), n.getMonth() + 1, Math.min(day, 28));
   return d.toLocaleDateString("pt-BR");
+}
+
+function Opportunity() {
+  const { data } = useApp();
+  const m = useMarket();
+  const s = data.settings;
+  const ev = m.analysis.evaluation;
+  if (!ev) return null;
+  const st = ev.strat;
+  const opp = accumulationOpportunity(st.ddAth, m.analysis.fng, s.monthlyAmount, summarizeReserve(data.reserve, 0).balance);
+  const highlight = (min: number, max: number) => st.ddAth > min && st.ddAth <= max ? "border border-gold" : "";
+  return (
+    <Card delay={30}>
+      <Title right={<Badge tone={opp.tier >= 3 ? "green" : opp.tier >= 1 ? "yellow" : "gray"}>{opp.level}</Badge>}>Análise de oportunidade (drawdown vs máxima)</Title>
+      <p className="text-xs text-muted">
+        Pergunta central: &ldquo;considerando o histórico do Bitcoin, o preço atual, a profundidade do drawdown e o capital
+        disponível, qual estratégia tende a acumular mais BTC sem risco desnecessário?&rdquo;
+      </p>
+      <div className="mt-2 rounded-2xl bg-card2 p-3">
+        <p className="text-sm font-bold">{opp.trancheBRL > 0 ? `Tranche de ${fmtBrl(opp.trancheBRL)} disponível` : "Sem tranche sugerida agora"}</p>
+        <p className="mt-0.5 text-xs text-muted">{opp.trancheReason}</p>
+      </div>
+      <p className="mt-2 text-sm leading-relaxed">{opp.answer}</p>
+      <p className="mt-1.5 text-xs text-muted">{opp.stats}</p>
+      <p className="mt-1 text-xs text-muted">{opp.risk}</p>
+      <div className="mt-3 overflow-hidden rounded-2xl border border-line">
+        <table className="w-full text-[11px]">
+          <thead className="bg-card2 text-muted">
+            <tr>
+              <th className="p-1.5 text-left">Profundidade</th>
+              <th className="p-1.5 text-right">180d</th>
+              <th className="p-1.5 text-right">365d</th>
+              <th className="p-1.5 text-left">Nota</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...DEPTH_TIERS].reverse().map((z) => (
+              <tr key={z.label} className={highlight(z.min, z.max)}>
+                <td className="p-1.5">{z.min}% a {z.max}% — {z.label}</td>
+                <td className="p-1.5 text-right">+{z.f180}%</td>
+                <td className="p-1.5 text-right">+{z.f365}%</td>
+                <td className="p-1.5 text-muted">{z.note ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[10px] text-muted">
+        Medianas históricas (research/drawdown_study.py, 2010-2026). Análise informativa — NUNCA ordem de compra ou venda.
+        Idade do ciclo e profundidade nunca são motivos de venda; reforços sempre em tranches (mediana de −21% nos 90d seguintes).
+      </p>
+    </Card>
+  );
 }
 
 function Planning() {

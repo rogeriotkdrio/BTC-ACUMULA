@@ -58,7 +58,7 @@ export function LayersPanel({ a }: { a: AnalysisResult }) {
   );
 }
 
-const statusTone = (s: string): Tone => (s.startsWith("DIP") || s.startsWith("JANELA") ? "green" : s.includes("SUGERIDO") || s.includes("ALERTA ESTRUTURAL ATIVO") || s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") || s.includes("DETERIORAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
+const statusTone = (s: string): Tone => (s.startsWith("DIP") || s.startsWith("JANELA") || s.includes("MODO ACUMULAÇÃO") ? "green" : s.includes("SUGERIDO") || s.includes("ALERTA ESTRUTURAL ATIVO") || s.includes("CONFIRMADO") ? "red" : s.includes("PENDENTE") || s.includes("FORMAÇÃO") || s.includes("DETERIORAÇÃO") ? "orange" : s === "MONITORANDO" ? "yellow" : "gray");
 
 export function StrategySummary({ a }: { a: AnalysisResult }) {
   if (!a.ready || !a.evaluation) {
@@ -157,6 +157,10 @@ export function EngineDetails({ a }: { a: AnalysisResult }) {
         <div className="rounded-2xl bg-card2 p-2">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Drawdown 365d</div>
           <div className="font-bold">{s.dd365.toFixed(1)}%</div>
+        </div>
+        <div className="rounded-2xl bg-card2 p-2">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Drawdown vs MÁXIMA</div>
+          <div className="font-bold">{s.ddAth.toFixed(1)}%</div>
         </div>
         <div className="rounded-2xl bg-card2 p-2">
           <div className="text-[10px] font-bold uppercase tracking-wider text-muted">Dist. EMA50</div>

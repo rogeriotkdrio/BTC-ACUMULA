@@ -150,6 +150,16 @@ export function drawdownFromHigh(high: number[], close: number[], period = 365):
   return close.map((c, i) => (Number.isNaN(hh[i]) ? NaN : (100 * (c - hh[i])) / hh[i]));
 }
 
+/** Drawdown (%) do fechamento vs máxima histórica da série carregada (cummax — profundidade REAL de ciclo). */
+export function drawdownFromAllTimeHigh(close: number[]): number[] {
+  let mx = -Infinity;
+  return close.map((c) => {
+    if (Number.isNaN(c)) return NaN;
+    mx = Math.max(mx, c);
+    return mx > 0 ? (100 * (c - mx)) / mx : NaN;
+  });
+}
+
 /** Distância percentual do preço em relação a uma média. */
 export function distancePct(close: number[], avg: number[]): number[] {
   return close.map((c, i) => (Number.isNaN(avg[i]) || avg[i] === 0 ? NaN : (100 * (c - avg[i])) / avg[i]));
@@ -309,6 +319,8 @@ export interface Features {
   pctB: number[];
   roc: number[];
   drawdown365: number[];
+  /** Drawdown (%) vs máxima histórica DENTRO da janela carregada (diário: ~2,7 anos). */
+  drawdownATH: number[];
   distEma50: number[];
   relVol: number[];
   div: Divergences;
@@ -349,6 +361,7 @@ export function computeFeatures(candles: Candle[]): Features {
     pctB: bb.pctB,
     roc: roc(close, 30),
     drawdown365: drawdownFromHigh(high, close, 365),
+    drawdownATH: drawdownFromAllTimeHigh(close),
     distEma50: distancePct(close, e50),
     relVol: relativeVolume(volume, 20),
     div: rsiDivergences(high, low, rsiArr, 5, 5, 5, 60),

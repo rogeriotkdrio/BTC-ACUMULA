@@ -1,0 +1,80 @@
+[
+  {
+    "strategy": "S2/S3 Mant\u00e9m+DCA normal",
+    "btc": 19.3432,
+    "invested": 321000.0,
+    "value": 851835.5919,
+    "reserve": 0.0,
+    "avg_cost": 16594.9953,
+    "max_dd": -74.7047,
+    "n_buy": 107,
+    "n_sell": 0,
+    "mae90_extra_med": NaN,
+    "n_extra": 0
+  },
+  {
+    "strategy": "S1 Vende 15% ao perder BULL (dd raso) + reentra",
+    "btc": 18.2772,
+    "invested": 899300.8145,
+    "value": 890645.0561,
+    "reserve": 85755.3438,
+    "avg_cost": 34118.8974,
+    "max_dd": -74.7047,
+    "n_buy": 114,
+    "n_sell": 3,
+    "mae90_extra_med": 14.8865,
+    "n_extra": 6
+  },
+  {
+    "strategy": "S4 DCA progressivo por dd (teto 2x/mes)",
+    "btc": 19.3482,
+    "invested": 321000.0,
+    "value": 852054.9465,
+    "reserve": 0.0,
+    "avg_cost": 16590.723,
+    "max_dd": -74.6927,
+    "n_buy": 107,
+    "n_sell": 0,
+    "mae90_extra_med": NaN,
+    "n_extra": 0
+  },
+  {
+    "strategy": "S4b progressivo + exige estabilizacao",
+    "btc": 19.3304,
+    "invested": 321000.0,
+    "value": 851271.7912,
+    "reserve": 0.0,
+    "avg_cost": 16605.9862,
+    "max_dd": -74.6906,
+    "n_buy": 107,
+    "n_sell": 0,
+    "mae90_extra_med": NaN,
+    "n_extra": 0
+  },
+  {
+    "strategy": "S5 Reserva: 60/40 + tranche 25% no F&G\u226425",
+    "btc": 17.4913,
+    "invested": 314351.4325,
+    "value": 776931.376,
+    "reserve": 6648.5675,
+    "avg_cost": 17971.8639,
+    "max_dd": -73.9004,
+    "n_buy": 157,
+    "n_sell": 0,
+    "mae90_extra_med": -26.3585,
+    "n_extra": 47
+  },
+  {
+    "strategy": "S4 DCA progressivo por dd (teto 2x/mes)",
+    "btc": 19.3394,
+    "invested": 321000.0,
+    "value": 851670.2464,
+    "reserve": 0.0,
+    "avg_cost": 16598.2171,
+    "max_dd": -74.6933,
+    "n_buy": 113,
+    "n_sell": 0,
+    "mae90_extra_med": -21.0918,
+    "n_extra": 6
+  }
+]

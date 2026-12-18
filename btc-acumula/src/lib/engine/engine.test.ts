@@ -15,7 +15,7 @@ import { generateHourly, SCENARIOS } from "../synthetic";
 import { to4h, toDaily, toWeekly } from "../market/aggregate";
 import { analyze, buildContext, deriveStatus, evaluateAt, initialState, replay, type SignalEvent } from "./engine";
 import { belowCountFromDist } from "./util";
-import { DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
+import { accumulationOpportunity, DYNAMIC_DCA, dynamicDcaSuggestion, HALVINGS_UTC, halvingAgeAt, piRatioAt, STRATEGY_CONFIG } from "./strategy";
 import { DEFAULT_SETTINGS } from "../types";
 
 const run = (name: string) => {
@@ -85,12 +85,12 @@ describe("problema #1 do usuário: correções em bull não são topo de ciclo",
     }
   });
 
-  it("bull com correções de ~16%: SELL_TOP só quando há dano estrutural real (regime ≠ BULL + dd < −20% + ciclo avançado)", () => {
+  it("bull com correções de ~16%: SELL_TOP só com regime ≠ BULL + dd_ATH raso + ciclo avançado", () => {
     const r = get("bullWithCorrections");
     for (const e of r.events.filter((x) => x.kind === "SELL_TOP")) {
       const ev = evaluateAt(r.ctx, e.t)!;
       expect(ev.regime.regime).not.toBe("BULL");
-      expect(ev.strat.dd365).toBeLessThan(STRATEGY_CONFIG.top.drawdownPct);
+      expect(ev.strat.ddAth).toBeGreaterThan(STRATEGY_CONFIG.top.shallowAbove);
       expect(ev.strat.cycleAge ?? 0).toBeGreaterThan(STRATEGY_CONFIG.top.minCycleAgeDays);
     }
     for (const e of r.events.filter((x) => x.kind === "SELL_PARCIAL")) {
@@ -108,12 +108,22 @@ describe("problema #1 do usuário: correções em bull não são topo de ciclo",
     }
   });
 
-  it("bear market: alerta estrutural ATIVO no fim (regime quebrado + dd > 20% + ciclo avançado)", () => {
+  it("invariante da regra nova: SELL_TOP só com dd_ATH RASO (nunca em drawdown profundo)", () => {
+    for (const n of Object.keys(SCENARIOS)) {
+      for (const e of get(n).events.filter((x) => x.kind === "SELL_TOP")) {
+        const ev = evaluateAt(get(n).ctx, e.t)!;
+        expect(ev.strat.ddAth).toBeGreaterThan(STRATEGY_CONFIG.top.shallowAbove);
+      }
+    }
+  });
+
+  it("bear market profundo: alerta estrutural NÃO dispara (dd profundo = modo acumulação, nunca venda)", () => {
     const r = get("bear");
     expect(r.endRegime).toBe("BEAR");
     const ev = evaluateAt(r.ctx, r.ctx.d.close.length - 1)!;
-    expect(ev.strat.dd365).toBeLessThan(STRATEGY_CONFIG.top.drawdownPct);
-    expect(ev.top.confirmed).toBe(true);
+    expect(ev.strat.ddAth).toBeLessThanOrEqual(-40);
+    expect(ev.top.confirmed).toBe(false); // regra nova: dd profundo nunca sugere venda
+    expect(ev.top.checks.find((c) => c.label.includes("máximas"))!.ok).toBe(false);
   });
 });
 
@@ -125,7 +135,7 @@ describe("compra dirigida por regime (evidência study2)", () => {
       if (!["BULL", "TRANS"].includes(ev.regime.regime)) {
         expect(ev.buy.capitulation).toBe(true);
         expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
-        expect(ev.strat.dd365).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
+        expect(ev.strat.ddAth).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
       }
     }
   });
@@ -138,7 +148,7 @@ describe("compra dirigida por regime (evidência study2)", () => {
     const ev = evaluateAt(r.ctx, caps[0].t)!;
     expect(ev.buy.capitulation).toBe(true);
     expect(ev.strat.rsi).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.rsi);
-    expect(ev.strat.dd365).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
+    expect(ev.strat.ddAth).toBeLessThanOrEqual(STRATEGY_CONFIG.capitulation.ddPct);
   });
 
   it("existe cenário em que BUY_DIP dispara com RSI<30 e regime intacto", () => {
@@ -226,7 +236,7 @@ describe("unidades da estratégia", () => {
     const i = r.ctx.d.close.length - 1;
     const ev = evaluateAt(r.ctx, i)!;
     const st = deriveStatus(ev, initialState(), i);
-    expect(st.topStatus).toBe("ALERTA ESTRUTURAL ATIVO");
+    expect(st.topStatus).toBe("DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO");
     const r2 = get("bullStrong");
     const ev2 = evaluateAt(r2.ctx, r2.ctx.d.close.length - 1)!;
     const st2 = deriveStatus(ev2, initialState(), r2.ctx.d.close.length - 1);
@@ -249,6 +259,41 @@ describe("analyze() ponta a ponta", () => {
       expect(["BUY_DIP", "SELL_PARCIAL", "SELL_TOP"]).toContain(e.kind);
       expect(e.reason.length).toBeGreaterThan(5);
     }
+  });
+});
+
+describe("análise de oportunidade por profundidade (drawdown_study)", () => {
+  it("dd profundo (−60..−70): tier alto, stats da faixa e tranche condicionada a capital/reserva", () => {
+    const o = accumulationOpportunity(-64.7, 6, 3000, 20000);
+    expect(o.level).toBe("MUITO PROFUNDA");
+    expect(o.tier).toBeGreaterThanOrEqual(4);
+    expect(o.stats).toContain("26,9");
+    expect(o.answer).toContain("NÃO vender");
+    expect(o.trancheBRL).toBeGreaterThan(0); // dd ≤ −50 libera tranche
+    expect(o.trancheBRL).toBeLessThanOrEqual(3000); // teto de 1 aporte mensal
+  });
+
+  it("dd moderado (−45) sem estabilização/F&G: tranche liberada (dd ≤ −50 falso, F&G > 25 falso → espera)", () => {
+    const o = accumulationOpportunity(-45, 40, 3000, 20000);
+    expect(o.level).toBe("PROFUNDA");
+    expect(o.trancheBRL).toBe(0);
+    expect(o.trancheReason).toContain("estabilização");
+    const o2 = accumulationOpportunity(-45, 20, 3000, 20000); // F&G ≤ 25 libera
+    expect(o2.trancheBRL).toBeGreaterThan(0);
+  });
+
+  it("dd raso: sem tranche e sem recomendação de reforço; sem dados → neutro", () => {
+    const o = accumulationOpportunity(-12, 55, 3000, 20000);
+    expect(o.level).toBe("SEM DRAWDOWN RELEVANTE");
+    expect(o.trancheBRL).toBe(0);
+    const n = accumulationOpportunity(null, null, 3000, 1000);
+    expect(n.tier).toBe(-2);
+    expect(n.trancheBRL).toBe(0);
+  });
+
+  it("tranca capada pela reserva: 25% de reserva pequena < teto mensal", () => {
+    const o = accumulationOpportunity(-75, 10, 3000, 800);
+    expect(o.trancheBRL).toBe(200); // 25% de 800
   });
 });
 

@@ -50,7 +50,7 @@ export interface SignalEvent {
 
 export type BuyStatus = "SEM OPORTUNIDADE" | "MONITORANDO" | "JANELA DE ACUMULAÇÃO" | "DIP CONFIRMADO";
 export type PartialStatus = "SEM SETUP" | "MONITORANDO" | "EXAUSTÃO EM FORMAÇÃO" | "SELL PARCIAL SUGERIDO";
-export type TopStatus = "SEM ALERTA" | "MONITORANDO" | "ESTRUTURA EM DETERIORAÇÃO" | "ALERTA ESTRUTURAL ATIVO";
+export type TopStatus = "SEM ALERTA" | "MONITORANDO" | "ESTRUTURA EM DETERIORAÇÃO" | "DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO" | "ALERTA ESTRUTURAL ATIVO";
 
 export interface Evaluation {
   t: number;
@@ -223,11 +223,12 @@ export function deriveStatus(ev: Evaluation, st: StrategyState, iD: number, _las
   if (s.partial.confirmed) partialStatus = "SELL PARCIAL SUGERIDO";
   else if (s.regime.regime === "BULL" && s.cycleAge !== null && s.cycleAge > STRATEGY_CONFIG.para.minCycleAgeDays && (s.distE50 > STRATEGY_CONFIG.para.distEma50Pct * 0.75 || s.rsi > STRATEGY_CONFIG.para.rsi * 0.92)) partialStatus = "EXAUSTÃO EM FORMAÇÃO";
   else if (s.regime.regime === "BULL" && s.cycleAge !== null && s.cycleAge > 180 && s.distE50 > 15) partialStatus = "MONITORANDO";
-  // SELL TOPO (alerta)
+  // SELL TOPO (alerta) — sensível à profundidade: em dd profundo vira MODO ACUMULAÇÃO (nunca venda)
   let topStatus: TopStatus = "SEM ALERTA";
   if (s.top.confirmed) topStatus = "ALERTA ESTRUTURAL ATIVO";
+  else if (s.regime.regime !== "BULL" && s.ddAth <= -40) topStatus = "DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO";
   else if (s.regime.regime !== "BULL" && s.cycleAge !== null && s.cycleAge > STRATEGY_CONFIG.top.minCycleAgeDays) topStatus = "ESTRUTURA EM DETERIORAÇÃO";
-  else if (s.regime.regime !== "BULL" && s.dd365 < -15) topStatus = "MONITORANDO";
+  else if (s.regime.regime !== "BULL" && s.ddAth < -15) topStatus = "MONITORANDO";
   return { buyStatus, partialStatus, topStatus };
 }
 

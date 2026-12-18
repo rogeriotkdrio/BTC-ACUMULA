@@ -37,15 +37,18 @@ export const HALVINGS_UTC = [
 export const STRATEGY_CONFIG = {
   /** SELL PARCIAL — exaustão parabólica (evidência: 5/5 precedidas de queda; platô 22-30% × 72-76 × 0,10-0,20 × 200-350d). */
   para: { distEma50Pct: 26, rsi: 74, minCycleAgeDays: 250, sellFraction: 0.15, cooldownDays: 45 },
-  /** Alerta estrutural (advisory): não é ordem; orienta parcelas pequenas + reentrada. */
-  top: { minCycleAgeDays: 300, drawdownPct: -20 },
+  /** Alerta estrutural (advisory): só pode sugerir redução com preço PERTO das máximas
+   *  (dd_ATH > shallowAbove). Em drawdown profundo NUNCA sugere venda — vira análise de
+   *  acumulação (estudo research/drawdown_study.py: vender em quebra custou −5,5% BTC;
+   *  idade do ciclo e profundidade nunca são motivo de venda). */
+  top: { minCycleAgeDays: 300, drawdownPct: -20, shallowAbove: -25 },
   /** Compra em dip com estrutura intacta (melhor gatilho do study2). */
   dip: { rsi: 30, regimeOk: ["BULL", "TRANS"] as Regime[], cooldownDays: 7 },
   /** CAPITULAÇÃO (a versão lucrativa de "comprar no medo"): lavagem aguda + queda profunda.
    *  Evidência (RELATORIO_FINAL.md §8b): RSI≤25 & dd365≤−50% → mediana 180d +44,4% / 365d +66,3%
    *  (n=51, inclui fundos em BEAR). O F&G≤10 cruza NÃO funciona (180d −3,4% a −17,7%): medo
    *  persiste durante a queda; RSI baixo marca a lavagem aguda que antecede o quique. */
-  capitulation: { rsi: 25, ddPct: -50 },
+  capitulation: { rsi: 25, ddPct: -50 }, // dd medido vs MÁXIMA HISTÓRICA (drawdownATH), não janela de 365d
   /** Regime diário: mesmo critério simples do app (EMA200/EMA50/slope). */
   minDailyCandles: 365,
 } as const;
@@ -95,6 +98,8 @@ export interface StrategyEval {
   cycleAge: number | null;
   /** drawdown % do fechamento vs máxima rolling de 365d (close) */
   dd365: number;
+  /** drawdown % vs MÁXIMA HISTÓRICA da janela carregada (~2,7 anos no diário) — profundidade real de ciclo */
+  ddAth: number;
   /** distância % da EMA50 */
   distE50: number;
   rsi: number;
@@ -114,8 +119,9 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const rsi = d.rsi[i];
   const dist = d.distEma50[i];
   const dd = d.drawdown365[i];
+  const ddAth = d.drawdownATH[i];
   const close = d.close[i];
-  if ([rsi, dist, dd, close].some((v) => Number.isNaN(v))) return null;
+  if ([rsi, dist, dd, ddAth, close].some((v) => Number.isNaN(v))) return null;
   const cycleAge = halvingAgeAt(d.candles[i].closeTime);
   const pi = piRatioAt(d, i);
 
@@ -126,12 +132,12 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   const noExhaustion = !(regime.regime === "BULL" && cycleAge !== null && cycleAge > C.para.minCycleAgeDays && dist > C.para.distEma50Pct && rsi > C.para.rsi);
   // Rota 1 (dip clássico): RSI<30 com regime BULL/TRANS intacto
   const dipRoute = regimeOkBuy && rsi < C.dip.rsi && noExhaustion;
-  // Rota 2 (capitulação): RSI≤25 + queda > 50% — válida MESMO em BEAR (evidência §8b)
-  const capRoute = rsi <= C.capitulation.rsi && dd <= C.capitulation.ddPct;
+  // Rota 2 (capitulação): RSI≤25 + queda > 50% vs MÁXIMA HISTÓRICA — válida MESMO em BEAR (evidência §8b)
+  const capRoute = rsi <= C.capitulation.rsi && ddAth <= C.capitulation.ddPct;
   const buyChecks: Check[] = capRoute
     ? [
         { label: `RSI diário ≤ ${C.capitulation.rsi} (lavagem aguda: ${rsi.toFixed(0)})`, ok: true },
-        { label: `Queda > ${-C.capitulation.ddPct}% da máxima de 365d (${dd.toFixed(0)}%)`, ok: true },
+        { label: `Queda > ${-C.capitulation.ddPct}% da máxima histórica (${ddAth.toFixed(0)}%)`, ok: true },
         { label: "Padrão de capitulação histórica — mediana +44% em 180d (n=51)", ok: true },
       ]
     : [
@@ -192,14 +198,18 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
     fraction: C.para.sellFraction,
   };
 
-  // ---------------- SELL TOPO — alerta estrutural (advisory) ----------------
+  // ---------------- SELL TOPO — alerta estrutural (advisory) — SENSÍVEL À PROFUNDIDADE ----------------
+  // Regra nova (estudo drawdown_study.py): o alerta SÓ pode sugerir redução com preço PERTO
+  // das máximas (dd_ATH > −25%). Em drawdown profundo, romper o regime BULL NÃO é motivo de
+  // venda (vender custou −5,5% BTC) — vira contexto de acumulação. Idade do ciclo sozinha
+  // NUNCA reduz posição.
   const ageOkT = cycleAge !== null && cycleAge > C.top.minCycleAgeDays;
-  const ddOk = dd < C.top.drawdownPct;
+  const shallowOk = ddAth > C.top.shallowAbove;
   const regimeBroken = regime.regime !== "BULL";
-  const topConfirmed = ageOkT && ddOk && regimeBroken;
+  const topConfirmed = ageOkT && shallowOk && regimeBroken;
   const topChecks: Check[] = [
     { label: `Idade do ciclo > ${C.top.minCycleAgeDays}d (ciclo avançado)`, ok: ageOkT },
-    { label: `Drawdown do ATH < ${C.top.drawdownPct}% (deterioração real, não ruído)`, ok: ddOk },
+    { label: `Preço perto das máximas: dd_ATH > ${C.top.shallowAbove}% (${ddAth.toFixed(0)}%) — em queda profunda NÃO se vende`, ok: shallowOk },
     { label: "Regime ≠ BULL (estrutura de alta quebrada)", ok: regimeBroken },
   ];
   const topLayer = layer([
@@ -212,14 +222,16 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
     layer: topLayer,
     checks: topChecks,
     action: topConfirmed
-      ? "ALERTA ESTRUTURAL ATIVO — ciclo avançado rompido. Núcleo permanece; realização máxima em parcelas pequenas; reentrada quando regime voltar a BULL acima da EMA200 (ou RSI < 45)"
-      : regimeBroken && ageOkT
-        ? "ESTRUTURA EM DETERIORAÇÃO — monitorando quebra"
-        : "Sem alerta estrutural",
+      ? "ALERTA ESTRUTURAL ATIVO — ciclo avançado rompido com preço ainda perto das máximas. Núcleo permanece; realização máxima em parcelas pequenas; reentrada quando regime voltar a BULL acima da EMA200 (ou RSI < 45)"
+      : regimeBroken && ageOkT && !shallowOk
+        ? `DRAWDOWN PROFUNDO (${ddAth.toFixed(0)}% da máxima): NÃO vender — foco em acumulação escalonada (ver Análise de oportunidade)`
+        : regimeBroken && ageOkT
+          ? "ESTRUTURA EM DETERIORAÇÃO — monitorando quebra"
+          : "Sem alerta estrutural",
     confirmed: topConfirmed,
   };
 
-  return { regime, cycleAge, dd365: dd, distE50: dist, rsi, fng, piRatio: pi, buy, partial, top };
+  return { regime, cycleAge, dd365: dd, ddAth, distE50: dist, rsi, fng, piRatio: pi, buy, partial, top };
 }
 
 /**
@@ -256,7 +268,7 @@ export function replayStrategy(d: Features, from = 0): { events: SignalEvent[]; 
         price,
         score: ev.buy.score,
         reason: ev.buy.capitulation
-          ? `Capitulação: RSI ${ev.rsi.toFixed(0)} com queda ${ev.dd365.toFixed(0)}% — padrão histórico de fundo (+44% mediano em 180d)`
+          ? `Capitulação: RSI ${ev.rsi.toFixed(0)} com queda de ${(-ev.ddAth).toFixed(0)}% da máxima histórica — padrão de fundo (+44% mediano em 180d)`
           : `RSI ${ev.rsi.toFixed(0)} com ${ev.regime.regime} intacto — janela de acumulação`,
       });
     }
@@ -358,3 +370,83 @@ export function dynamicDcaSuggestion(fng: number | null, monthlyAmount: number, 
           : `F&G ${f} (${label}): aporte normal.`,
   };
 }
+
+// ---------------- Análise de oportunidade de acumulação por profundidade ----------------
+/**
+ * ESTUDO: research/drawdown_study.py (STUDY 1 — medianas históricas de retorno futuro por
+ * profundidade de drawdown vs ATH; STUDY 2 — 5 comportamentos com o MESMO capital).
+ * Principais resultados (dados validados 2010-2026, taxas, sem lookahead):
+ *  - Manter + DCA = 19,343 BTC; vender 15% ao quebrar regime BULL (dd raso) = −5,5% BTC;
+ *    reforço por profundidade com estabilização = +0,0..+0,5% BTC (≈ grátis);
+ *    reserva só em F&G≤25 = −9,6% BTC (medo persiste durante a queda).
+ *  - Mediana de retorno futuro por profundidade (todos os regimes): ver DEPTH_TIERS.
+ *  - MAE 90d das compras extras ≈ −21% → por isso SEMPRE em tranches (nunca tudo de uma vez).
+ * Regras do usuário incorporadas: idade pós-halving sozinha NUNCA reduz posição;
+ * dd profundo NUNCA é motivo de venda; dd profundo NÃO vira ordem automática — é análise.
+ */
+export const DEPTH_TIERS: { min: number; max: number; label: string; f180: number; f365: number; note?: string }[] = [
+  { min: -100, max: -70, label: "EXTREMA", f180: 64.2, f365: 135.0, note: "zona dos grandes fundos históricos (em BEAR: mediana 180d +69,4%)" },
+  { min: -70, max: -60, label: "MUITO PROFUNDA", f180: 26.9, f365: 92.3, note: "faixa do mercado de dez/2026" },
+  { min: -60, max: -50, label: "PROFUNDA", f180: 23.4, f365: 122.0 },
+  { min: -50, max: -40, label: "PROFUNDA", f180: 23.8, f365: 109.9, note: "com estabilização (RSI↑ & close↑): 365d +166,8%" },
+  { min: -40, max: -30, label: "MODERADA", f180: 17.1, f365: 123.7 },
+  { min: -30, max: -20, label: "LEVE", f180: 38.4, f365: 84.0 },
+  { min: -20, max: 0, label: "SEM DRAWDOWN RELEVANTE", f180: 17.8, f365: 22.3 },
+];
+
+export interface AccumulationOpportunity {
+  /** −2 = sem dados; 0 = dd leve/ausente; 1..5 cresce com a profundidade */
+  tier: number;
+  level: string;
+  ddAth: number;
+  /** tranche sugerida agora (R$) — 25% da reserva, teto de 1 aporte mensal; 0 = sem tranche */
+  trancheBRL: number;
+  trancheReason: string;
+  /** estatística histórica da faixa de profundidade */
+  stats: string;
+  /** resposta à pergunta central, em linguagem clara */
+  answer: string;
+  risk: string;
+}
+
+/** Análise (NUNCA ordem): o que o histórico diz sobre acumular nesta profundidade, com o capital disponível. */
+export function accumulationOpportunity(ddAth: number | null, fng: number | null, monthly: number, reserve: number): AccumulationOpportunity {
+  const month = Math.max(0, monthly);
+  const res = Math.max(0, reserve);
+  if (ddAth === null || !Number.isFinite(ddAth)) {
+    return {
+      tier: -2,
+      level: "SEM DADOS",
+      ddAth: 0,
+      trancheBRL: 0,
+      trancheReason: "",
+      stats: "",
+      answer: "Sem dados suficientes para analisar a profundidade do drawdown.",
+      risk: "",
+    };
+  }
+  const zone = DEPTH_TIERS.find((z) => ddAth > z.min && ddAth <= z.max) ?? DEPTH_TIERS[DEPTH_TIERS.length - 1];
+  const tier = DEPTH_TIERS.length - 1 - DEPTH_TIERS.indexOf(zone);
+  const deep = ddAth <= -50;
+  const moderate = ddAth <= -40;
+  const trancheActive = moderate && (deep || (fng !== null && fng <= 25));
+  const trancheBRL = trancheActive ? Math.round(Math.min(res * 0.25, month) * 100) / 100 : 0;
+  const trancheReason = trancheActive
+    ? `Tranche sugerida: ${fmtBrlInt(trancheBRL)} (25% da reserva, teto de 1 aporte mensal) — de preferência com estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25.`
+    : moderate
+      ? "Profundidade relevante, mas aguarde estabilização (RSI↑ e fechamento↑) ou F&G ≤ 25 para a primeira tranche."
+      : ddAth <= -20
+        ? "Profundidade ainda leve: manter DCA integral, sem tranche extra."
+        : "Sem drawdown relevante: seguir o plano normal de aportes.";
+  const br = (v: number) => String(v).replace(".", ",");
+  const stats = `Histórico desta faixa (${zone.label}, ${zone.min}% a ${zone.max}%): mediana +${br(zone.f180)}% em 180d e +${br(zone.f365)}% em 365d${zone.note ? ` — ${zone.note}` : ""}.`;
+  const answer =
+    ddAth > -20
+      ? "Considerando o histórico, o preço e o capital disponível: manter o DCA integral. Não há vantagem estatística em reforço nem em redução nesta faixa."
+      : `Considerando o histórico, o preço atual (${ddAth.toFixed(0)}% da máxima) e o capital disponível: manter e continuar o DCA integral, ${trancheActive ? `mais tranches pequenas da reserva (${fmtBrlInt(trancheBRL)}/mês no máximo)` : "reservando reforço para sinal de estabilização ou medo extremo"}. NÃO vender: quebra de regime custou −5,5% de BTC no histórico, e idade do ciclo ou profundidade nunca são motivos de venda — drawdowns profundos são, estatisticamente, a zona de maior acumulação por unidade de capital.`;
+  const risk =
+    "Riscos medidos: o preço pode continuar caindo após a compra (mediana de −21% nos 90d seguintes às compras extras) — por isso tranches mensais, nunca tudo de uma vez; medo extremo persiste (F&G≤25 durou meses em 2018, 2022 e 2026). Esta é uma análise probabilística, não ordem de compra.";
+  return { tier, level: zone.label, ddAth, trancheBRL, trancheReason, stats, answer, risk };
+}
+
+const fmtBrlInt = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
