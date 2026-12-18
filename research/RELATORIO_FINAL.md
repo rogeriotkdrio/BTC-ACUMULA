@@ -430,6 +430,29 @@ OPCIONAL (toggle), desvio divulgado na UI. Guard EXP-11 adotado no motor (bloque
 BOA/FORTE/EXCEPCIONAL — nunca realizar em zona de acumulação; topos reais continuam vendíveis).
 Mult por nível (P5): 2,0/1,5/1,25/1,0/0,6/0,8 — autofinanciado pela reserva.
 
+## 15. Rebase da camada BUY — atratividade de acumulação e coerência total (missão continuidade 2026-12-18)
+
+O Resumo mostrava BUY SCORE 29 / MONITORANDO com o motor em OPORTUNIDADE EXCEPCIONAL — contradição
+provada: a camada BUY antiga era moldada por tendência (fator regime 30 pts zerava em BEAR; rota
+única RSI<30 com BULL/TRANS). EXP-12 (`research/exp12_buy_rebase.py` · `results/exp12_buy_rebase.json`):
+
+- Gate antigo: 116 dias de janela em 14 anos; **98 dias de RSI<30 & dd≤−40 em BEAR perdidos**
+  (mediana 365d +58,8%; 74,4% pos). Gate por níveis: 2.953 dias, mediana 365d **+123,3%** (OOS +85,3%).
+- Deploy da reserva: gate novo vence o antigo em TODAS as janelas (FULL 21,661 vs 19,984 · OOS 2,812
+  vs 2,794 · LONG 5.080 vs 4.176) — mesma mecânica P2 do EXP-10.
+- **BUY SCORE rebasado** (atratividade, não tendência): base por nível (10/25/45/65/85/96, cada uma
+  com a mediana citada) + estabilização +5 · capitulação +3 · vol≥80 +2 · euforia −10. Verificação
+  pré-registrada de monotonicidade por faixa FALHOU em 2 bordas (60-80: +161,4% vs 80-100: +122,2% —
+  BOA amostra pequena no FULL vs perfil de risco melhor de FORTE/EXCEPCIONAL; OOS 40-60: −19,5% —
+  janela do crash 2025-26). O score é escala de EXIBIÇÃO; nenhum gate depende dele; a escada de
+  reforço dos NÍVEIS é monotônica no FULL com risco decrescente (mdd −20→−17→−9,2%).
+- Estados BUY = níveis: DCA NORMAL / OPORTUNIDADE DE COMPRA / FORTE / EXCEPCIONAL / AGUARDAR COMPRAS
+  EXTRAS / CAUTELA — SEM COMPRA EXTRA. Dip clássico (RSI<30 regime intacto, +97,7% 180d) PRESERVADO
+  como gatilho tático (promove o status sem inflar o score). SELL TOPO exibe score EFETIVO
+  (bloqueado em dd profundo: 100×0,2). BEAR = "contexto de risco, não impedimento" em todos os textos.
+- Coerência total: Inteligência de mercado, Camadas, Resumo, Estratégia de compras, notificações e
+  Configurações derivam do MESMO objeto (opp) — texto stale "F&G≤25 libera tranche" removido.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

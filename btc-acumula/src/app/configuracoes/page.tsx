@@ -92,8 +92,8 @@ export default function SettingsPage() {
         {adv && (
           <div className="mt-3 space-y-3 text-xs text-muted">
             <p>Pesos e limiares ficam em <code>src/lib/engine/config.ts</code> (documentados). Valores atuais (somente leitura):</p>
-            <pre className="max-h-64 overflow-auto rounded-xl bg-card2 p-2 text-[10px] text-fg">{JSON.stringify({ tfWeights: ENGINE_CONFIG.tfWeights, estrategia: "ACUMULA-1 v4.0 (decisão diária)", regras: { sellParcial: "BULL + ciclo > 250d + preço > EMA50 +26% + RSI > 74 → realizar 15%", alertaEstrutural: "ciclo > 300d + dd365 < −20% + regime ≠ BULL (advisory)", compra: "RSI < 30 com regime BULL/TRANS intacto" }, evidencia: "research/RELATORIO_FINAL.md (backtest 2018-2026, walk-forward)" }, null, 2)}</pre>
-            <p><b>Status:</b> ACUMULA-1 v4.0 — regras substituídas após comitê de 8 agentes + backtest walk-forward 2018-2026 (v3.3 Pine aposentado).</p>
+            <pre className="max-h-64 overflow-auto rounded-xl bg-card2 p-2 text-[10px] text-fg">{JSON.stringify({ tfWeights: ENGINE_CONFIG.tfWeights, estrategia: "ACUMULA-2 v5.0 (decisão diária)", regras: { sellParcial: "BULL + ciclo > 250d + preço > EMA50 +26% + RSI > 74 → realizar 15% (guard EXP-11: bloqueado em zona de acumulação)", alertaEstrutural: "ciclo > 300d + dd_ATH > −25% + regime ≠ BULL (advisory; dd profundo = modo acumulação)", compra: "níveis ACUMULA-2 (BOA/FORTE/EXCEPCIONAL liberam tranche da escada) + dip clássico RSI<30 com regime intacto; BEAR = contexto de risco" }, evidencia: "research/RELATORIO_FINAL.md (backtest 2018-2026, walk-forward)" }, null, 2)}</pre>
+            <p><b>Status:</b> ACUMULA-2 v5.0 — motor de oportunidade (EXP-9/10/11/12): BUY SCORE = atratividade de acumulação; estados derivados dos níveis; BEAR é contexto de risco, não impedimento de compra (ACUMULA-1 v4.0 aposentado após a missão de reestruturação).</p>
           </div>
         )}
       </Card>

@@ -99,6 +99,8 @@ export interface OpportunityAssessment {
   trancheAllowed: boolean;
   /** true se a tranche exige estabilização ainda ausente */
   awaitingStabilization: boolean;
+  /** volatilidade anualizada 30d (%) — reutilizada pelo score de atratividade */
+  vol30: number;
   factors: OpportunityFactor[];
   contra: OpportunityFactor[];
   /** resposta direta à pergunta central */
@@ -109,6 +111,43 @@ export interface OpportunityAssessment {
   costOfWaiting: string;
   /** o que mudaria o veredito */
   whatWouldChange: string;
+}
+
+// ---------------- BUY SCORE de atratividade (EXP-12 — rebase anti-contradição) ----------------
+
+/**
+ * Base por nível (cada base cita a mediana validada; EXP-10 Parte B + EXP-12 Parte B):
+ *  ALERTA_RISCO 10 (365d −15,6%; 45,8% pos) · AGUARDAR_EXTRA 25 (+17,1%) · NORMAL 45 (+65,4%)
+ *  BOA 65 (+164,8%; OOS +13,3%) · FORTE 85 (+127,2%; OOS +99,4%) · EXCEPCIONAL 96 (+123,2%; mdd −9,2%)
+ * Moduladores com evidência própria: estabilização +5 (atual-like 180d +36,7% vs −15,9%),
+ * capitulação +3 (180d +44,4%, n=51), vol de capitulação +2 (ganhadores 87% vs 74%),
+ * euforia −10 (F&G≥75 & distE50≥25 → 365d negativo). Clamp 0-100.
+ * O score é DISPLAY/estados — nenhuma regra de decisão depende dele (gates usam níveis).
+ */
+export const BUY_BASE: Record<OpportunityLevel, number> = {
+  ALERTA_RISCO: 10,
+  AGUARDAR_EXTRA: 25,
+  NORMAL: 45,
+  BOA: 65,
+  FORTE: 85,
+  EXCEPCIONAL: 96,
+};
+
+export interface BuyScoreInput {
+  stabil: boolean;
+  capitulation: boolean;
+  volHi: boolean;
+  euphoria: boolean;
+}
+
+export function buyAttractivenessScore(level: OpportunityLevel | null, x: BuyScoreInput): number | null {
+  if (!level) return null;
+  let s = BUY_BASE[level];
+  if (x.stabil) s += 5;
+  if (x.capitulation) s += 3;
+  if (x.volHi) s += 2;
+  if (x.euphoria) s -= 10;
+  return Math.max(0, Math.min(100, Math.round(s)));
 }
 
 /** Estabilização de preço (RSI↑ e fechamento↑) — a confirmação com evidência (§11/§12). */
@@ -185,6 +224,7 @@ export function classifyOpportunity(f: OpportunityInput): OpportunityAssessment 
     mult,
     trancheAllowed,
     awaitingStabilization,
+    vol30: f.vol30,
     factors: pro,
     contra,
     verdict,

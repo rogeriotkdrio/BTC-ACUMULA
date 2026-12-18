@@ -20,6 +20,7 @@ import type { Candle } from "../types";
 import { fearGreed } from "./fng";
 import { detectRegime, type RegimeResult } from "./regime";
 import { evaluateStrategy, replayStrategy, STRATEGY_CONFIG, type StrategyEval, type StrategyState } from "./strategy";
+import type { OpportunityLevel } from "./opportunity";
 import { closedOnly, belowCountFromDist } from "./util";
 
 export { STRATEGY_CONFIG };
@@ -48,7 +49,14 @@ export interface SignalEvent {
   reason: string;
 }
 
-export type BuyStatus = "SEM OPORTUNIDADE" | "MONITORANDO" | "JANELA DE ACUMULAÇÃO" | "DIP CONFIRMADO";
+export type BuyStatus =
+  | "SEM OPORTUNIDADE"
+  | "CAUTELA — SEM COMPRA EXTRA"
+  | "AGUARDAR COMPRAS EXTRAS"
+  | "DCA NORMAL"
+  | "OPORTUNIDADE DE COMPRA"
+  | "OPORTUNIDADE FORTE"
+  | "OPORTUNIDADE EXCEPCIONAL";
 export type PartialStatus = "SEM SETUP" | "MONITORANDO" | "EXAUSTÃO EM FORMAÇÃO" | "SELL PARCIAL SUGERIDO";
 export type TopStatus = "SEM ALERTA" | "MONITORANDO" | "ESTRUTURA EM DETERIORAÇÃO" | "DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO" | "ALERTA ESTRUTURAL ATIVO";
 
@@ -211,13 +219,22 @@ export function deriveStatus(ev: Evaluation, st: StrategyState, iD: number, _las
   void _lastDipAgo;
   void _lastParaAgo;
   const s = ev.strat;
-  // BUY
-  const buyOk = s.buy.confirmed;
-  const nearDip = s.buy.checks[1].ok || (ev.buy.layer.factors.find((f) => f.key === "rsi")?.points ?? 0) > 0;
+  // BUY — estados derivados dos NÍVEIS do motor ACUMULA-2 (coerência total com o veredito;
+  // o dip clássico promove DCA NORMAL a OPORTUNIDADE DE COMPRA sem inflar o score da zona)
+  const opp = s.opp;
   let buyStatus: BuyStatus = "SEM OPORTUNIDADE";
-  if (buyOk && iD - st.lastDip <= 3) buyStatus = "DIP CONFIRMADO";
-  else if (buyOk) buyStatus = "JANELA DE ACUMULAÇÃO";
-  else if (nearDip) buyStatus = "MONITORANDO";
+  if (opp) {
+    const MAP: Record<OpportunityLevel, BuyStatus> = {
+      ALERTA_RISCO: "CAUTELA — SEM COMPRA EXTRA",
+      AGUARDAR_EXTRA: "AGUARDAR COMPRAS EXTRAS",
+      NORMAL: "DCA NORMAL",
+      BOA: "OPORTUNIDADE DE COMPRA",
+      FORTE: "OPORTUNIDADE FORTE",
+      EXCEPCIONAL: "OPORTUNIDADE EXCEPCIONAL",
+    };
+    buyStatus = MAP[opp.level];
+    if (s.buy.dip && opp.level === "NORMAL") buyStatus = "OPORTUNIDADE DE COMPRA";
+  }
   // SELL PARCIAL
   let partialStatus: PartialStatus = "SEM SETUP";
   if (s.partial.confirmed) partialStatus = "SELL PARCIAL SUGERIDO";

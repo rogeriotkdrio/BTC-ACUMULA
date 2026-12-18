@@ -24,7 +24,7 @@ import type { Candle, Regime } from "../types";
 import { fac, layer, type Check, type Factor } from "./util";
 import { detectRegime, type RegimeResult } from "./regime";
 import type { Features } from "../indicators";
-import { assessFromFeatures, LEVEL_LABEL, type OpportunityAssessment } from "./opportunity";
+import { assessFromFeatures, buyAttractivenessScore, type OpportunityAssessment, type OpportunityLevel } from "./opportunity";
 
 /** Datas dos halvings (UTC). Idade do ciclo = dias desde o último halving anterior ao candle. */
 export const HALVINGS_UTC = [
@@ -66,7 +66,14 @@ export interface SignalEvent {
   reason: string;
 }
 
-export type BuyStatus = "SEM OPORTUNIDADE" | "MONITORANDO" | "JANELA DE ACUMULAÇÃO" | "DIP CONFIRMADO";
+export type BuyStatus =
+  | "SEM OPORTUNIDADE"
+  | "CAUTELA — SEM COMPRA EXTRA"
+  | "AGUARDAR COMPRAS EXTRAS"
+  | "DCA NORMAL"
+  | "OPORTUNIDADE DE COMPRA"
+  | "OPORTUNIDADE FORTE"
+  | "OPORTUNIDADE EXCEPCIONAL";
 export type PartialStatus = "SEM SETUP" | "MONITORANDO" | "EXAUSTÃO EM FORMAÇÃO" | "SELL PARCIAL SUGERIDO";
 export type TopStatus = "SEM ALERTA" | "MONITORANDO" | "ESTRUTURA EM DETERIORAÇÃO" | "ALERTA ESTRUTURAL ATIVO";
 
@@ -106,9 +113,9 @@ export interface StrategyEval {
   rsi: number;
   fng: number | null;
   piRatio: number | null;
-  buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; capitulation: boolean };
+  buy: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; capitulation: boolean; dip: boolean };
   partial: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; fraction: number };
-  top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean };
+  top: { score: number; layer: ReturnType<typeof layer>; checks: Check[]; action: string; confirmed: boolean; effScore: number };
   /** Motor de oportunidade ACUMULA-2 (EXP-10) no mesmo candle */
   opp: OpportunityAssessment | null;
 }
@@ -130,46 +137,61 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   // Motor de oportunidade ACUMULA-2 (missão 2026-12-18; calibrado no EXP-10)
   const opp = assessFromFeatures(d, i, fng, regime.regime, ddAth);
 
-  // ---------------- BUY — janela de acumulação (regime intacto + sobrevenda) ----------------
-  const regimeOkBuy = C.dip.regimeOk.includes(regime.regime);
-  const rsiDepth = Math.max(0, (C.dip.rsi + 6 - rsi) / (C.dip.rsi + 6)); // 0 em RSI=36, 1 em RSI≤0
-  const fngFear = fng !== null ? Math.max(0, (45 - fng) / 45) : 0;
+  // ---------------- BUY — atratividade de acumulação (REBASE EXP-12) ----------------
+  // O gate antigo era moldado por TENDÊNCIA (fator regime 30 pts zerava em BEAR; rota única
+  // RSI<30 com BULL/TRANS): só 116 dias de janela em 14 anos e 98 dias de RSI<30 & dd≤−40 em
+  // BEAR perdidos (mediana 365d +58,8%) — a contradição apontada pelo usuário em 2026-12-18.
+  // AGORA: score/estados derivam dos NÍVEIS VALIDADOS (ACUMULA-2); BEAR é CONTEXTO DE RISCO,
+  // não impedimento. A rota dip clássica (RSI<30 com regime intacto, +97,7% 180d) é PRESERVADA
+  // como gatilho tático adicional; capitulação vira fator, não única rota.
+  const stabil = opp ? opp.factors.some((f) => f.key === "stabil") : false;
+  const capRoute = opp ? opp.factors.some((f) => f.key === "cap") : rsi <= C.capitulation.rsi && ddAth <= C.capitulation.ddPct;
   const noExhaustion = !(regime.regime === "BULL" && cycleAge !== null && cycleAge > C.para.minCycleAgeDays && dist > C.para.distEma50Pct && rsi > C.para.rsi);
-  // Rota 1 (dip clássico): RSI<30 com regime BULL/TRANS intacto
-  const dipRoute = regimeOkBuy && rsi < C.dip.rsi && noExhaustion;
-  // Rota 2 (capitulação): RSI≤25 + queda > 50% vs MÁXIMA HISTÓRICA — válida MESMO em BEAR (evidência §8b)
-  const capRoute = rsi <= C.capitulation.rsi && ddAth <= C.capitulation.ddPct;
-  const buyChecks: Check[] = capRoute
-    ? [
-        { label: `RSI diário ≤ ${C.capitulation.rsi} (lavagem aguda: ${rsi.toFixed(0)})`, ok: true },
-        { label: `Queda > ${-C.capitulation.ddPct}% da máxima histórica (${ddAth.toFixed(0)}%)`, ok: true },
-        { label: "Padrão de capitulação histórica — mediana +44% em 180d (n=51)", ok: true },
-      ]
-    : [
-        { label: `Regime ${regime.regime} (estrutura de alta/transição intacta)`, ok: regimeOkBuy },
-        { label: `RSI diário < ${C.dip.rsi} (sobrevenda com regime preservado)`, ok: rsi < C.dip.rsi },
-        { label: "Sem sinal de exaustão ativo", ok: noExhaustion },
-      ];
-  const buyLayer = layer([
-    fac("rsi", "RSI diário em sobrevenda", 45, rsiDepth),
-    fac("regime", "Regime de alta/transição preservado", 30, regimeOkBuy ? 1 : 0),
-    fac("fng", "Medo no índice real (contexto)", 15, fngFear),
-    fac("dd", "Desconto vs máxima de 365d", 10, Math.max(0, -dd / 50)),
-  ]);
-  const buyOk = dipRoute || capRoute;
+  const dipRoute = C.dip.regimeOk.includes(regime.regime) && rsi < C.dip.rsi && noExhaustion;
+  const volHi = opp ? opp.vol30 >= 80 : false;
+  const euphoria = fng !== null && fng >= 75 && dist >= 25;
+  const buyScore = buyAttractivenessScore(opp?.level ?? null, { stabil, capitulation: capRoute, volHi, euphoria });
+  const buyChecks: Check[] = [];
+  if (opp) {
+    for (const f of opp.factors) buyChecks.push({ label: `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`, ok: true });
+    for (const f of opp.contra.slice(0, 3)) buyChecks.push({ label: `${f.label}${f.evidence ? ` — ${f.evidence}` : ""}`, ok: false });
+    buyChecks.push({
+      label: `Nível atribuído pelo motor ACUMULA-2: ${opp.label}${opp.trancheAllowed ? " — tranche da reserva liberada (escada, teto mensal)" : " — sem reforço nesta zona"}`,
+      ok: opp.trancheAllowed,
+    });
+    if (dipRoute && !opp.trancheAllowed) buyChecks.push({ label: `Dip clássico ativo: RSI ${rsi.toFixed(0)} com regime ${regime.regime} intacto (mediana 180d +97,7% — study2)`, ok: true });
+  } else {
+    buyChecks.push({ label: "Sem dados suficientes para o motor de oportunidade", ok: false });
+  }
+  // camada de exibição: alocação proporcional do score (o cabeçalho mostra o MESMO número)
+  const buyLayer = layer(
+    buyScore && buyScore > 0
+      ? [
+          fac("dd", "Profundidade do drawdown vs máxima histórica", 45, (buyScore * 0.45) / 45),
+          fac("stabil", "Estabilização de preço (RSI↑ e fechamento↑)", 20, stabil ? (buyScore * 0.2) / 20 : 0),
+          fac("cap", "Capitulação aguda (RSI≤25 em dd≥50%)", 12, capRoute ? (buyScore * 0.12) / 12 : 0),
+          fac("vol", "Volatilidade de capitulação (vol30 ≥ 80%)", 8, volHi ? (buyScore * 0.08) / 8 : 0),
+          fac("fng", "Medo no índice real (contexto, nunca gate)", 15, (buyScore * 0.15) / 15),
+        ]
+      : [],
+  );
+  const buyOk = (opp?.trancheAllowed ?? false) || dipRoute;
+  const BUY_ACTION: Record<OpportunityLevel, string> = {
+    EXCEPCIONAL: "OPORTUNIDADE EXCEPCIONAL — DCA integral + escada da reserva em tranches (teto mensal); aporte adaptativo 2× se o modo opcional estiver ligado. BEAR aqui é contexto de risco, não impedimento",
+    FORTE: "OPORTUNIDADE FORTE — DCA integral + tranches da reserva conforme a escada (estabilização refina o momento; teto mensal; MAE −21% mediano)",
+    BOA: "BOA OPORTUNIDADE — DCA integral + tranche pequena da reserva (teto mensal)",
+    NORMAL: "DCA NORMAL — manter o aporte integral; reserva preservada para profundidade maior",
+    AGUARDAR_EXTRA: "AGUARDAR COMPRAS EXTRAS — mercado caro/esticado: aporte-base segue integral; extras desligados (anti-FOMO validado)",
+    ALERTA_RISCO: "CAUTELA — choque/euforia: o aporte-base NUNCA é cancelado (regra A); extras desligados; nenhuma venda automática por isto",
+  };
   const buy = {
-    score: buyLayer.score,
+    score: buyScore ?? 0,
     layer: buyLayer,
     checks: buyChecks,
     confirmed: buyOk,
     capitulation: capRoute,
-    action: buyOk
-      ? capRoute
-        ? "CAPITULAÇÃO HISTÓRICA — acumulação escalonada (aporte + reserva em 2-3 parcelas), mesmo em mercado baixista"
-        : "JANELA DE ACUMULAÇÃO — aporte do mês + até 50% da reserva de oportunidade"
-      : rsi < C.dip.rsi + 12 && regimeOkBuy
-        ? "MONITORANDO dip — aguarde confirmação"
-        : "Sem janela de acumulação",
+    dip: dipRoute && !opp?.trancheAllowed,
+    action: opp ? BUY_ACTION[opp.level] : "Sem dados — aguardando candles suficientes para o motor de oportunidade",
   };
 
   // ---------------- SELL PARCIAL — exaustão parabólica em bull avançado ----------------
@@ -233,12 +255,15 @@ export function evaluateStrategy(d: Features, i: number, fng: number | null): St
   ]);
   const top = {
     score: topLayer.score,
+    // score EFETIVO exibido no Resumo: o alerta só tem efeito perto das máximas — em dd profundo
+    // ele é estruturalmente bloqueado (modo acumulação), e o número exibido reflete isso (EXP-12)
+    effScore: Math.round(topLayer.score * (topConfirmed ? 1 : shallowOk ? 0.6 : 0.2)),
     layer: topLayer,
     checks: topChecks,
     action: topConfirmed
       ? "ALERTA ESTRUTURAL ATIVO — ciclo avançado rompido com preço ainda perto das máximas. Núcleo permanece; realização máxima em parcelas pequenas; reentrada quando regime voltar a BULL acima da EMA200 (ou RSI < 45)"
       : regimeBroken && ageOkT && !shallowOk
-        ? `DRAWDOWN PROFUNDO (${ddAth.toFixed(0)}% da máxima): NÃO vender — foco em acumulação escalonada (ver Análise de oportunidade)`
+        ? `DRAWDOWN PROFUNDO (${ddAth.toFixed(0)}% da máxima): NÃO vender — foco em acumulação escalonada (ver Motor de oportunidade)`
         : regimeBroken && ageOkT
           ? "ESTRUTURA EM DETERIORAÇÃO — monitorando quebra"
           : "Sem alerta estrutural",
@@ -283,7 +308,9 @@ export function replayStrategy(d: Features, from = 0): { events: SignalEvent[]; 
         score: ev.buy.score,
         reason: ev.buy.capitulation
           ? `Capitulação: RSI ${ev.rsi.toFixed(0)} com queda de ${(-ev.ddAth).toFixed(0)}% da máxima histórica — padrão de fundo (+44% mediano em 180d)`
-          : `RSI ${ev.rsi.toFixed(0)} com ${ev.regime.regime} intacto — janela de acumulação`,
+          : ev.opp?.trancheAllowed
+            ? `Nível ${ev.opp.label}: drawdown ${ev.ddAth.toFixed(0)}% da máxima — zona historicamente favorável à acumulação (mediana da faixa no Motor de oportunidade)`
+            : `RSI ${ev.rsi.toFixed(0)} com ${ev.regime.regime} intacto — janela de acumulação (dip clássico, +97,7% mediano em 180d)`,
       });
     }
     // SELL_PARCIAL: exaustão confirmada com cooldown
