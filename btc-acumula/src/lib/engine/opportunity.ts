@@ -173,7 +173,7 @@ export function classifyOpportunity(f: OpportunityInput): OpportunityAssessment 
   const verdict = verdictText(level, dd, stabil);
   const risks = risksText(level);
   const costOfWaiting =
-    "Custo de esperar (EXP-9, analogias do estado atual): esperar a estabilização custou ~0,4% de preço na mediana (dias até ela: 1-2), mas esperar o preço confirmar +20% levou ~74-126 dias e a entrada ficou ~21,9% mais cara — ainda assim, quem esperou comprou uma região melhor no Japão do ciclo. Conclusão: o custo do lado do ESPERAR é alto demais para manter tudo parado; o do lado do COMPRAR é administrável com tranches.";
+    "Custo de esperar (EXP-9, analogias do estado atual): esperar a estabilização custou ~0,4% de preço na mediana (dias até ela: 1-2), mas esperar o preço confirmar +20% levou ~74-126 dias e a entrada ficou ~21,9% mais cara — ainda assim, quem esperou comprou uma região melhor mas pagou mais caro por ela. Conclusão: o custo do lado do ESPERAR é alto demais para manter tudo parado; o do lado do COMPRAR é administrável com tranches.";
   const whatWouldChange =
     level === "EXCEPCIONAL" || level === "FORTE"
       ? "Mudaria o veredito: rompimento de fundos com F&G colapsando para ≤ 5 sem estabilização por semanas (ALERTA de choque: 365d −15,6% na mediana); recuperação rápida que leve o preço de volta acima de −20% da máxima (vira NORMAL/AGUARDAR); ou deterioração estrutural nova (nova máxima seguida de quebra — ciclos esfriam: topo 2025 nem alcançou MVRV 2,5)."
