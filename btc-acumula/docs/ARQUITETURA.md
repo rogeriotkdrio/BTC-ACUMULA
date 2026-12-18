@@ -30,7 +30,7 @@ Estado default = **MANTER + aporte programado** (DCA). Regras emitidas somente n
 | **JANELA DE ACUMULAÇÃO (BUY)** | Regime BULL/TRANS · RSI diário < 30 · sem exaustão ativa | Aporte do mês + até 50% da reserva de oportunidade |
 | **CAPITULAÇÃO (BUY em BEAR)** | RSI diário ≤ 25 · queda > 50% da máxima de 365d | Acumulação escalonada em 2-3 parcelas (única rota de compra válida em bear; mediana +44% em 180d, n=51) |
 | **SELL PARCIAL (exaustão parabólica)** | Regime BULL · idade do ciclo > 250 d pós-halving · preço > EMA50 +26% · RSI > 74 | Realizar **15%**, caixa volta à reserva; reavaliar recompra em dip |
-| **ALERTA ESTRUTURAL (ex-SELL TOPO)** | Idade > 300 d · drawdown 365d < −20% · regime ≠ BULL | **Advisory** — nunca venda total: parcelas pequenas; reentrada quando o regime voltar a BULL acima da EMA200 ou RSI < 45 |
+| **ALERTA ESTRUTURAL (ex-SELL TOPO)** | Idade > 300 d · **dd_ATH > −25% (perto das máximas)** · regime ≠ BULL | **Advisory** — nunca venda total: parcelas pequenas; reentrada quando o regime voltar a BULL acima da EMA200 ou RSI < 45. Em drawdown profundo o alerta NUNCA sugere venda — vira "DRAWDOWN PROFUNDO — MODO ACUMULAÇÃO" |
 | **MANTER** | qualquer outro estado | Seguir plano; nenhum timing testado superou o DCA de forma robusta |
 
 Evidência resumida (detalhes no relatório):
@@ -64,6 +64,14 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
 - Correções de ~16% que rompem EMA200 com ciclo > 300 d: alerta estrutural só então — igual ao comportamento
   validado no ciclo real (2021-05, 2025-11, 2026-02).
 - RSI<30 em BEAR nunca gera BUY_DIP; unidades de idade de halving e razão PI verificadas.
+
+## Profundidade de drawdown e análise de oportunidade
+`drawdownATH` (cummax da janela diária carregada) mede a profundidade REAL de ciclo — o dd365 subestima
+quando o topo tem >1 ano (dez/2026: −54,6% vs −64,7% real). O card "Análise de oportunidade" (Acumulação)
+e a inteligência de mercado respondem à pergunta central do usuário com as medianas por faixa de
+profundidade (research/drawdown_study.py §11): manter + DCA acumula mais; reforço só em tranches
+(25% da reserva, teto 1 aporte/mês, com estabilização RSI↑/close↑ ou F&G≤25); vender por quebra de
+regime custou −5,5% BTC; idade do ciclo e profundidade nunca são motivos de venda.
 
 ## Aporte dinâmico por F&G (opcional, default OFF)
 `dynamicDcaSuggestion()` (strategy.ts): mult = clamp(1,5 − F&G/100; 0,5–1,5). Reforço no medo saca da
