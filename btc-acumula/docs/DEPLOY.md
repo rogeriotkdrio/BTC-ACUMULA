@@ -10,6 +10,11 @@ estáticos ou até abrindo de uma máquina local.
 - Todos os dados (BTCUSDT, BTCBRL, F&G real) são buscados pelo SEU navegador — no Brasil, sem bloqueio.
 - Se a rede falhar, o app mostra cache rotulado "DESATUALIZADO" ou o Modo demonstração (sempre marcado "SIMULADO").
 
+## 1b. Endereço permanente (GitHub Pages — automático)
+**https://rogeriotkdrio.github.io/BTC-ACUMULA/**
+Publicação automática: cada push na `main` dispara o workflow `deploy-pages` (build estático com
+basePath `/BTC-ACUMULA` → Pages). Não há nada para configurar manualmente.
+
 ## 2. Rodar na sua máquina (2 comandos)
 ```bash
 cd btc-acumula
