@@ -526,7 +526,7 @@ rotulados em todas as superfícies; tiles com episódios/OOS; chip ESTABILIZAÇ�
 única + nota de taxas + timestamp; MACD/RSI com critérios explícitos. Backtests: EXP-10 vs P1 —
 FULL 21.661 vs 19.984 (+8,4%) · OOS 2.812 vs 2.794 (+0,6%, marginal) · DEV DCA ganha (16.511 vs
 14.673) · mdd −70,1 vs −69,1: vantagem concentrada no regime de dd profundo, risco similar; sem
-reotimização. Testes 107/107.
+reotimização. Testes 107/107. Seguimento: strings de evidência do motor (verdict/FORTE/explorar) alinhadas aos números auditados EXP-17 (+128,5% · 178 episódios · OOS +109,8%; classe s/estabil 860 dias = 483 episódios · +119,1%).
 
 ## 8. O que mudou no código
 
