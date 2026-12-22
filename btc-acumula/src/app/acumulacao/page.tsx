@@ -359,7 +359,7 @@ function Planning() {
           <span>Compra imediata: {s.immediatePct}%</span>
           <span>Reserva: {100 - s.immediatePct}%</span>
         </div>
-        <input type="range" min={0} max={100} step={5} value={s.immediatePct} onChange={(e) => set({ immediatePct: Number(e.target.value) })} className="w-full accent-[#fcd535]" />
+        <input type="range" min={0} max={100} step={5} value={s.immediatePct} onChange={(e) => set({ immediatePct: Number(e.target.value) })} className="w-full accent-btc" />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-3">
         <Stat label="Compra programada" value={fmtBrl(sp.immediate)} />

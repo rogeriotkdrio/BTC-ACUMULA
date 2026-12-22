@@ -73,6 +73,12 @@ em regime contínuo. Status legíveis: `DIP CONFIRMADO`, `JANELA DE ACUMULAÇÃO
   KNN K=40 contra o estado atual — top-8 + piores análogos + medianas 7/30/90/180/365d e mdd180.
 - `strategy.ts`: `StrategyEval.opp` (motor em cada candle) + guard EXP-11 — SELL PARCIAL bloqueado
   em BOA/FORTE/EXCEPCIONAL (nunca realizar em zona de acumulação; EXP-11 validado).
+- **Identidade visual "MINERAL TERMINAL"**: grafite #0C0D0F · marfim #EAE6DB · laranja
+  Bitcoin #F7931A como único acento de marca · verde ácido #A3E635 (só resultado positivo) ·
+  vermelho mineral #E5484D; Instrument Serif (display) × JetBrains Mono (dados) × Archivo
+  (corpo) via @fontsource; assinaturas: hairlines, régua de tiques (.tick-rule), malha técnica
+  (.grid-bg), ScoreBar em 20 blocos, era de halving no hero; hero editorial com preço tabular ×
+  acumulado; gráficos com tooltip mono e EMA20 laranja/EMA50 marfim; ícone ₿ mineral próprio.
 - **Auditoria final (EXP-17)**: contagens por EPISÓDIOS independentes (não dias consecutivos)
   nos tiles; IC95 bootstrap por blocos; estatística PRINCIPAL = grupo do nível × COMPLEMENTARES
   (faixas/analogias) rotulados; analogos.ts = 7 dimensões (MVRV omitido — diferença documentada);
