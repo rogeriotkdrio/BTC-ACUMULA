@@ -299,3 +299,39 @@ automática para comprar". String concatenada morta ("ResultadoOPORTUNIDADE… �
 TRANCHES" em `layerStates.result`) REMOVIDA NA ORIGEM (campo eliminado; nenhum consumidor).
 Guardas estáticos atualizados (números com n, amostra pequena rotulada, string morta proibida).
 Testes 106/106 · tsc limpo · build OK. Zero alteração de cálculo/score/critério.
+
+---
+
+# CONTINUAÇÃO 6 — AUDITORIA FINAL (2026-12-19): EXP-17 episódios × dias, principal × complementar
+
+**Usuário (veredito)**: aprovar a direção; não aprovar a calibração. Prioridades: (1) origem das
+estatísticas; (2) independência dos motores; (3) BUY em BEAR/dd profundo; (4) OOS; (5) carteira/
+simulador; (6) UI sem reconstruir.
+
+**Agente 2 (estatística) — EXP-17 (`research/exp17_episodios.py` · results/exp17_episodios.json)**:
+A) EPISÓDIOS × DIAS — a objeção de dependência estava CORRETA e foi medida: dd≤−60&estabil = 875
+dias = 462 episódios (dur 1,9d); sem estabil = 860 = 483 (1,8d); faixa −70..−60 = 869 = 71 (12,2d);
+FORTE (regra atual) = 1.003 = 178 (5,7d); EXCEPCIONAL (regra atual) = 1.499 = 133 (11,3d); BOA =
+370 = 245 (1,8d). A CONCLUSÃO SOBREVIVE: medianas POR EPISÓDIO +114,6..+149,6% (acima da diária);
+% positivos por episódio 60,1–93,5%; IC95 bootstrap por blocos (30d, 2.000): EXCEPCIONAL
+[+78,+145] · FORTE [+59,+242] · BOA [−34,+288] (intervalo largo = menor confiança, declarado).
+B) ANALOGIAS — replicação da métrica do APP (7 dimensões): snapshot 2026-12-16 → 40/40 análogos
+com dd≤−50, mediana f365 +45,1% (p10 −7,4 · p90 +80,4 · 80% pos) — CONSERVADORA por desenho
+(exige similaridade também em duração/F&G/RSI/momentum/vol). Leituras ao vivo baixas (−6,5%) são
+cauda inferior, não universo diferente. Deriva documentada: estudo usava MVRV peso 1,5 com
+exclusão por par; o app omite MVRV (7 dims homogêneas) — comentário no código + relatório.
+C) UI: estatística PRINCIPAL = grupo do nível (regra replicada); faixas e analogias rotuladas
+COMPLEMENTARES, com n, episódios, IC95 e composição visíveis.
+
+**Agente 6 — respostas de auditoria**: (3) o PACING já existia: reserveLadder sem estabilização =
+tranche 0 ("F&G baixo não é confirmação suficiente") + teto mensal + parcelamento BEAR/dd≤−50 —
+agora EXPOSTO (chip ESTABILIZAÇÃO Ativa/Pendente, legenda "atratividade ≠ garantia de fundo",
+nota no Resumo). (2) motores BUY/PARCIAL/TOPO independentes por arquitetura (EXP-13; testes
+REGRA 1–5). (5) carteira: fonte única documentada (avg = custo÷qtd inclui taxas; preço da
+movimentação é o digitado, sem taxa — a divergência do usuário era exatamente a taxa);
+patrimônio com fonte/timestamp. Simulador: separado em 1 Carteira atual / 2 Aportes futuros /
+3 Consolidado + premissas (preço futuro, câmbio, cadência, sem taxas). Indicadores: MACD agora
+"Momentum relativo ↑ (MACD > sinal)" com critério no about; RSI "Neutro (30–70)". On-chain já
+exibia data de referência + cache ✓. Backtests (EXP-10 vs P1): comparação honesta no RELATORIO
+§20 — vantagem FULL +8,4% BTC, OOS +0,6% (marginal), DEV: DCA puro ganha; mdd −70,1 vs −69,1;
+leitura conservadora mantida (sem reotimização).

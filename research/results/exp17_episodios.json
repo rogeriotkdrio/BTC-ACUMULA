@@ -1,0 +1,122 @@
+{
+ "dd60_estabil (classe +123,2% n=876)": {
+  "n_dias_completo": 875,
+  "mediana_dia": 123.0,
+  "pos_dia": 93.8,
+  "n_oos": 390,
+  "mediana_dia_oos": 75.2,
+  "n_episodios": 462,
+  "duracao_media_dias": 1.9,
+  "mediana_primeiro_dia_ep": 114.9,
+  "mediana_por_episodio": 114.6,
+  "episodios_pos": 93.5,
+  "ic95_bootstrap_dia": [
+   73.5,
+   154.4
+  ]
+ },
+ "dd60_sem_estabil (classe +119% n=1.255)": {
+  "n_dias_completo": 860,
+  "mediana_dia": 119.1,
+  "pos_dia": 92.7,
+  "n_oos": 415,
+  "mediana_dia_oos": 83.9,
+  "n_episodios": 483,
+  "duracao_media_dias": 1.8,
+  "mediana_primeiro_dia_ep": 118.1,
+  "mediana_por_episodio": 120.9,
+  "episodios_pos": 93.2,
+  "ic95_bootstrap_dia": [
+   71.3,
+   145.8
+  ]
+ },
+ "faixa_-70_-60 (+92,3%)": {
+  "n_dias_completo": 869,
+  "mediana_dia": 101.4,
+  "pos_dia": 87.2,
+  "n_oos": 493,
+  "mediana_dia_oos": 69.2,
+  "n_episodios": 71,
+  "duracao_media_dias": 12.2,
+  "mediana_primeiro_dia_ep": 107.6,
+  "mediana_por_episodio": 122.6,
+  "episodios_pos": 83.1,
+  "ic95_bootstrap_dia": [
+   47.4,
+   148.2
+  ]
+ },
+ "forte_regra_app (n=435?)": {
+  "n_dias_completo": 1003,
+  "mediana_dia": 128.5,
+  "pos_dia": 78.4,
+  "n_oos": 613,
+  "mediana_dia_oos": 109.8,
+  "n_episodios": 178,
+  "duracao_media_dias": 5.7,
+  "mediana_primeiro_dia_ep": 144.6,
+  "mediana_por_episodio": 148.1,
+  "episodios_pos": 79.9,
+  "ic95_bootstrap_dia": [
+   59.4,
+   241.5
+  ]
+ },
+ "excepcional_regra_app": {
+  "n_dias_completo": 1499,
+  "mediana_dia": 115.7,
+  "pos_dia": 94.3,
+  "n_oos": 676,
+  "mediana_dia_oos": 74.2,
+  "n_episodios": 133,
+  "duracao_media_dias": 11.3,
+  "mediana_primeiro_dia_ep": 148.9,
+  "mediana_por_episodio": 149.6,
+  "episodios_pos": 88.0,
+  "ic95_bootstrap_dia": [
+   78.0,
+   145.1
+  ]
+ },
+ "boa_regra_app (-50..-40 & estabil)": {
+  "n_dias_completo": 370,
+  "mediana_dia": 164.8,
+  "pos_dia": 62.7,
+  "n_oos": 190,
+  "mediana_dia_oos": 13.3,
+  "n_episodios": 245,
+  "duracao_media_dias": 1.8,
+  "mediana_primeiro_dia_ep": 161.4,
+  "mediana_por_episodio": 161.2,
+  "episodios_pos": 60.1,
+  "ic95_bootstrap_dia": [
+   -34.5,
+   287.9
+  ]
+ },
+ "analogias_app_metric": {
+  "snapshot_data": "2026-12-16",
+  "snapshot": {
+   "dd_ath": -64.7,
+   "dur_ath": 436.0,
+   "fng": 6.0,
+   "dist_e200": -37.3,
+   "rsi": 27.2,
+   "roc30": -32.1,
+   "vol30": 81.3
+  },
+  "k40_mediana_f365": 45.1,
+  "k40_media_f365": 40.8,
+  "k40_pos_pct": 80.0,
+  "k40_p10": -7.4,
+  "k40_p90": 80.4,
+  "k40_min": -10.5,
+  "k40_max": 93.8,
+  "k40_com_dd_le_50": 40,
+  "k40_com_dd_le_30": 40,
+  "k40_mediana_f365_so_dd_le_50": 45.1,
+  "k40_mediana_f365_dd_maior_-50": null,
+  "k40_dist_media": 0.38
+ }
+}

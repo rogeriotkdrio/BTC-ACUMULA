@@ -69,13 +69,18 @@ export default function WalletPage() {
         <div className="text-sm text-muted">{val ? alt(val.value) : "Aguardando cotação BTC/BRL da Binance"}</div>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <Stat label="Quantidade de BTC" value={fmtBtc(pos.qty)} />
-          <Stat label="Preço médio" value={pos.qty > 0 ? money(pos.avgPrice, 0) : "—"} />
+          <Stat label="Preço médio (custo ÷ qtd)" value={pos.qty > 0 ? money(pos.avgPrice, 0) : "—"} sub="inclui taxas registradas" />
           <Stat label="Total investido (custo)" value={money(pos.costBasis)} />
           <Stat label="Rentabilidade (não realizada)" value={val ? fmtPct(val.unrealizedPct) : "—"} valueClass={pnlColor(val?.unrealizedPct)} />
           <Stat label="Resultado não realizado" value={val ? money(val.unrealized) : "—"} valueClass={pnlColor(val?.unrealized)} />
           <Stat label="Resultado realizado" value={money(pos.realized)} valueClass={pnlColor(pos.realized)} />
           <Stat label="Rentabilidade acumulada" value={val ? fmtPct(val.totalReturnPct) : "—"} sub="realizado + não realizado" valueClass={pnlColor(val?.totalReturnPct)} />
         </div>
+        <p className="mt-2 text-[10px] text-muted">
+          Fonte única: quantidade e custo vêm das movimentações registradas; preço médio = custo total (inclui taxas) ÷ quantidade. O preço unitário
+          exibido em cada movimentação é o valor digitado na compra (sem taxa) — por isso pode divergir do preço médio. Patrimônio = quantidade ×
+          cotação Binance BTCUSDT{m.lastUpdate ? ` · atualizado ${new Date(m.lastUpdate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}.
+        </p>
       </Card>
 
       <Card delay={60}>

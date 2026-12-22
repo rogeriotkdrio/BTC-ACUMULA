@@ -169,11 +169,18 @@ function Opportunity() {
       </div>
       {analog && (
         <div className="mt-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Situações históricas mais parecidas com hoje (EXP-9, K=40)</p>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Evidência COMPLEMENTAR — situações mais parecidas com hoje (EXP-9, K=40 · estado completo, 7 dimensões)</p>
           <p className="mt-1 text-xs">
             Depois de estados como o atual: mediana <b>7d {analog.agg.f7.mediana}%</b> · 30d <b>{analog.agg.f30.mediana}%</b> · 90d <b>{analog.agg.f90.mediana}%</b> ·
             180d <b>{analog.agg.f180.mediana}%</b> · 365d <b>{analog.agg.f365.mediana}%</b> — {analog.agg.f365.pos_pct}% terminaram positivos em 365d.
             Máx. queda adicional típica (mdd180): <b>{analog.agg.mdd180.mediana}%</b>.
+          </p>
+          <p className="mt-1 text-[11px] text-muted">
+            Composição do grupo: <b>{analog.top.filter((r) => r.dd <= -50).length}/40</b> com queda ≥50% · distância média{" "}
+            {(analog.top.reduce((acc, r) => acc + (r.dist ?? 0), 0) / Math.max(analog.top.length, 1)).toFixed(2)}σ. As analogias exigem
+            similaridade TAMBÉM em duração, F&G, RSI, momentum e volatilidade — por isso são mais CONSERVADORAS que a estatística por
+            profundidade (principal). Leituras ao vivo bem abaixo da mediana (ex.: −6,5%) caem na cauda inferior da distribuição — a faixa
+            completa, o % positivos e os piores casos estão sempre à vista; nada é escondido.
           </p>
           <div className="mt-2 overflow-hidden rounded-2xl border border-line">
             <table className="w-full text-[11px]">
@@ -204,6 +211,8 @@ function Opportunity() {
           <p className="mt-1.5 text-[11px] text-muted">
             Leitura honesta — inclui os que deram errado: piores análogos {analog.worst.map((x) => `${fmtDate(x.date)} (${x.f180 ?? "?"}%/180d)`).join(" · ")}. 2014 está entre os mais parecidos
             com hoje e seguiu caindo ~6 meses antes do fundo real. O app NÃO promete fundo: promete zona estatisticamente favorável com pacing de tranches.
+            Referência offline (EXP-17, 2026-12-16): as 40 analogias do snapshot eram TODAS em queda ≥50% — mediana +45,1% (p10 −7,4 · p90 +80,4 ·
+            80% positivos), mais conservadora que a principal (+115,7%) — exatamente o papel de contrapeso.
           </p>
         </div>
       )}
@@ -238,11 +247,14 @@ function Opportunity() {
         </table>
       </div>
       <p className="mt-2 text-[10px] text-muted">
-        Grupos de comparação distintos: a tabela cobre TODOS os dias de cada faixa (ex.: MUITO PROFUNDA, 903 dias → +92,3% em 365d);
-        o veredito acima cita o SUBGRUPO com estabilização (EXCEPCIONAL: 876 dias com dd≤−60 e RSI↑/fechamento↑ → +123,2%) — por isso os
-        números diferem; amostras identificadas no painel. Medianas históricas (research/drawdown_study.py, 2010-2026) · analogias
-        (research/analogs_study.py, EXP-9) · níveis calibrados no EXP-10 (mediana 180d monotônica). Análise informativa — NUNCA ordem de compra ou venda. Idade do ciclo e profundidade nunca são motivos de venda;
-        reforços sempre em tranches (mediana de −21% nos 90d seguintes).
+        <b>Estatística PRINCIPAL</b> = grupo do nível atual (regra do motor replicada no histórico, EXP-17): EXCEPCIONAL 1.499 dias =
+        133 episódios independentes (dur. média 11,3d) · mediana +115,7% · 94% positivos · fora da amostra +74,2%; FORTE 1.003 dias =
+        178 episódios · +128,5% · OOS +109,8%. <b>Complementares</b>: a tabela abaixo cobre TODOS os dias de cada faixa (−70..−60:
+        869 dias com futuro completo = 71 episódios · +101,4% · IC95 [+47,+148]); o subgrupo com estabilização (875 dias = 462
+        episódios · +123,0% · IC95 [+73,+154]) é outra evidência complementar. Contagens por dia incluem dias consecutivos do mesmo
+        episódio — as por episódio são as honestas. Medianas de GRUPO ≠ previsão. Fontes: research/exp17_episodios.py ·
+        drawdown_study.py · analogs_study.py · EXP-10. Análise informativa — NUNCA ordem de compra ou venda. Idade do ciclo e
+        profundidade nunca são motivos de venda; reforços sempre em tranches (MAE90 mediano −21%).
       </p>
     </Card>
   );
@@ -502,11 +514,11 @@ function Simulator() {
   const m = useMarket();
   const pos = useMemo(() => computePosition(data.transactions), [data.transactions]);
   const val = m.ticker?.brl != null ? valuate(pos, m.ticker.brl).value : 0;
-  const [f, setF] = useState({ btc: "", wallet: "", monthly: String(data.settings.monthlyAmount), avg: "", future: "180000", months: "24", fx: "" });
+  const [f, setF] = useState({ btc: "", wallet: "", custo: "", monthly: String(data.settings.monthlyAmount), avg: "", future: "180000", months: "24", fx: "" });
   const [filled, setFilled] = useState(false);
   useEffect(() => {
     if (filled || !m.ticker) return;
-    setF((p) => ({ ...p, btc: String(pos.qty || 0), wallet: String(Math.round(val)), avg: String(Math.round(m.ticker!.usdt)), fx: m.usdBrl ? m.usdBrl.toFixed(2) : "" }));
+    setF((p) => ({ ...p, btc: String(pos.qty || 0), wallet: String(Math.round(val)), custo: String(Math.round(pos.costBasis || 0)), avg: String(Math.round(m.ticker!.usdt)), fx: m.usdBrl ? m.usdBrl.toFixed(2) : "" }));
     setFilled(true);
   }, [m.ticker, m.usdBrl, pos.qty, val, filled]);
   const n = (k: keyof typeof f) => parseNum(f[k]);
@@ -521,6 +533,7 @@ function Simulator() {
       <div className="grid grid-cols-2 gap-3">
         <Field label="BTC atual" inputMode="decimal" value={f.btc} onChange={set("btc")} />
         <Field label="Carteira atual (R$)" inputMode="decimal" value={f.wallet} onChange={set("wallet")} />
+        <Field label="Custo da carteira atual (R$)" inputMode="decimal" value={f.custo} onChange={set("custo")} />
         <Field label="Aporte mensal (R$)" inputMode="decimal" value={f.monthly} onChange={set("monthly")} />
         <Field label="Prazo (meses)" inputMode="numeric" value={f.months} onChange={set("months")} />
         <Field label="Preço médio dos aportes (US$)" inputMode="decimal" value={f.avg} onChange={set("avg")} />
@@ -531,12 +544,32 @@ function Simulator() {
       </div>
       {main ? (
         <>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Stat label="BTC acumulado (total)" value={fmtBtc(main.btcTotal)} sub={`+${fmtBtc(main.btcFromContributions)} dos aportes`} />
-            <Stat label="Valor futuro da carteira" value={fmtBrl(main.futureWalletValueBrl, 0)} sub={fmtUsd(main.futureWalletValueBrl / base.usdBrl, 0)} />
-            <Stat label="Total investido (aportes)" value={fmtBrl(main.investedContributions, 0)} />
-            <Stat label="Lucro potencial (aportes)" value={fmtBrl(main.profitBrl, 0)} valueClass={main.profitBrl >= 0 ? "text-up" : "text-down"} sub={fmtPct(main.returnPct)} />
-          </div>
+          {(() => {
+            const resAtual = base.walletValueBrl - n("custo");
+            const resConsolidado = resAtual + main.profitBrl;
+            return (
+              <>
+                <div className="mt-4 text-[11px] font-bold uppercase tracking-wider text-muted">1 · Carteira atual (hoje)</div>
+                <div className="mt-1 grid grid-cols-2 gap-3">
+                  <Stat label="Valor atual da carteira" value={fmtBrl(base.walletValueBrl, 0)} />
+                  <Stat label="Custo da posição" value={fmtBrl(n("custo"), 0)} />
+                  <Stat label="Resultado atual (não realizado)" value={fmtBrl(resAtual, 0)} valueClass={resAtual >= 0 ? "text-up" : "text-down"} />
+                </div>
+                <div className="mt-3 text-[11px] font-bold uppercase tracking-wider text-muted">2 · Capital novo — aportes futuros ({base.months} meses)</div>
+                <div className="mt-1 grid grid-cols-2 gap-3">
+                  <Stat label="Total investido (aportes)" value={fmtBrl(main.investedContributions, 0)} />
+                  <Stat label="BTC comprado com aportes" value={fmtBtc(main.btcFromContributions)} />
+                  <Stat label="Resultado dos aportes" value={fmtBrl(main.profitBrl, 0)} valueClass={main.profitBrl >= 0 ? "text-up" : "text-down"} sub={fmtPct(main.returnPct)} />
+                </div>
+                <div className="mt-3 text-[11px] font-bold uppercase tracking-wider text-muted">3 · Consolidado (projeção)</div>
+                <div className="mt-1 grid grid-cols-2 gap-3">
+                  <Stat label="BTC total projetado" value={fmtBtc(main.btcTotal)} sub={`atual ${fmtBtc(base.btcNow)} + ${fmtBtc(main.btcFromContributions)} dos aportes`} />
+                  <Stat label="Valor futuro estimado" value={fmtBrl(main.futureWalletValueBrl, 0)} sub={fmtUsd(main.futureWalletValueBrl / base.usdBrl, 0)} />
+                  <Stat label="Resultado consolidado" value={fmtBrl(resConsolidado, 0)} valueClass={resConsolidado >= 0 ? "text-up" : "text-down"} sub="carteira atual + aportes futuros" />
+                </div>
+              </>
+            );
+          })()}
           <div className="mt-4 text-[11px] font-bold uppercase tracking-wider text-muted">Cenários de preço médio de compra</div>
           <table className="mt-1 w-full text-xs">
             <thead className="text-muted"><tr><th className="py-1 text-left">Preço médio</th><th className="text-right">BTC dos aportes</th><th className="text-right">Rentab.</th></tr></thead>
@@ -554,7 +587,10 @@ function Simulator() {
       ) : (
         <p className="mt-3 text-xs text-muted">Preencha preço médio, câmbio e prazo para simular.</p>
       )}
-      <p className="mt-3 text-[11px] text-muted">Simulação com dados hipotéticos informados por você — não é previsão nem promessa de resultado.</p>
+      <p className="mt-3 text-[11px] text-muted">
+          Premissas: preço futuro hipotético US$ {fmtNum(base.futurePriceUsd, 0)} · câmbio R$ {fmtNum(base.usdBrl, 2)} · aportes mensais de {fmtBrl(base.monthlyBrl, 0)} por {base.months} meses a partir do próximo mês ·
+          a projeção NÃO inclui taxas · cenários ±30% no preço médio de compra abaixo. Simulação com dados informados por você — não é previsão nem promessa de resultado; o resultado consolidado soma a posição ATUAL com os aportes FUTUROS, separados acima.
+        </p>
     </Card>
   );
 }

@@ -511,6 +511,23 @@ Evidências / Motor+Decisão), 4 tiles com n, recolhível "Análise histórica e
 operacional = ev.strat.buy.action (fonte única), link Acumulação. String concatenada morta
 (layerStates.result) removida na origem. Sem alteração de cálculo/score/critério. 106/106.
 
+## 20. Auditoria final — EXP-17 (episódios × dias) e separação principal × complementar (2026-12-19)
+
+EXP-17 (`research/exp17_episodios.py` · `results/exp17_episodios.json`): (a) dependência entre
+observações confirmada e MEDIDA — os n por dia viram episódios: 875→462 · 860→483 · 869→71 ·
+1.003→178 · 1.499→133 · 370→245; medianas por episódio +114,6..+149,6% (≥ diárias); IC95
+bootstrap por blocos 30d: EXCEPCIONAL [+78,+145], FORTE [+59,+242], BOA [−34,+288] — conclusões
+sobrevivem sem a inflação por dia; BOA declarada de menor confiança. (b) analogias: métrica do app
+(7 dims, sem MVRV — diferença do estudo documentada) → 40/40 com dd≤−50, mediana +45,1%, p10 −7,4/
+p90 +80,4 — evidência COMPLEMENTAR conservadora; leituras ao vivo tipo −6,5% = cauda inferior,
+exibidas com faixa completa. (c) UI: PRINCIPAL (nível atual) × COMPLEMENTARES (faixas/analogias)
+rotulados em todas as superfícies; tiles com episódios/OOS; chip ESTABILIZAÇÃO; legenda "atratividade
+≠ garantia de fundo"; simulador separado (atual/aportes/consolidado + premissas); carteira com fonte
+única + nota de taxas + timestamp; MACD/RSI com critérios explícitos. Backtests: EXP-10 vs P1 —
+FULL 21.661 vs 19.984 (+8,4%) · OOS 2.812 vs 2.794 (+0,6%, marginal) · DEV DCA ganha (16.511 vs
+14.673) · mdd −70,1 vs −69,1: vantagem concentrada no regime de dd profundo, risco similar; sem
+reotimização. Testes 107/107.
+
 ## 8. O que mudou no código
 
 | Arquivo | Ação |

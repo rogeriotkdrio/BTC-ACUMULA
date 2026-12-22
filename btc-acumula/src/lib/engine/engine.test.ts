@@ -266,6 +266,30 @@ describe("compra dirigida por regime (evidência study2)", () => {
     expect(intel.factors.length).toBeGreaterThan(2);
   });
 
+  it("EXP-17 (guardas estáticas da auditoria final): estatística principal auditada por episódios, analogias complementares, premissas e fontes identificadas", () => {
+    const explore = readFileSync(join(process.cwd(), "src/lib/engine/explore.ts"), "utf8");
+    expect(explore.includes("+115,7%")).toBe(true);
+    expect(explore.includes("Episódios independentes")).toBe(true);
+    expect(explore.includes("Fora da amostra (2018+)")).toBe(true);
+    expect(explore.includes("IC95 bootstrap por blocos")).toBe(true);
+    expect(explore.includes("Estatística PRINCIPAL")).toBe(true);
+    const acum = readFileSync(join(process.cwd(), "src/app/acumulacao/page.tsx"), "utf8");
+    expect(acum.includes("Evidência COMPLEMENTAR")).toBe(true);
+    expect(acum.includes("Resultado consolidado")).toBe(true);
+    expect(acum.includes("Premissas:")).toBe(true);
+    expect(acum.includes("1 · Carteira atual")).toBe(true);
+    const sum = readFileSync(join(process.cwd(), "src/components/engine.tsx"), "utf8");
+    expect(sum.includes("Atratividade histórica — não é garantia de fundo")).toBe(true);
+    expect(sum.includes("ESTABILIZAÇÃO:")).toBe(true);
+    expect(sum.includes("Fonte: Binance spot")).toBe(true);
+    const carteira = readFileSync(join(process.cwd(), "src/app/carteira/page.tsx"), "utf8");
+    expect(carteira.includes("Fonte única")).toBe(true);
+    expect(carteira.includes("inclui taxas")).toBe(true);
+    const mercado = readFileSync(join(process.cwd(), "src/app/mercado/page.tsx"), "utf8");
+    expect(mercado.includes("Momentum relativo")).toBe(true);
+    expect(mercado.includes("Neutro (30–70)")).toBe(true);
+  });
+
   it("EXP-14/16 (guarda estática): aba Regime separa as 3 dimensões, cita fontes com n e não trata amostra pequena como certeza", () => {
     const mercado = readFileSync(join(process.cwd(), "src/app/mercado/page.tsx"), "utf8");
     expect(mercado.includes("não tem vantagem estatística")).toBe(false);

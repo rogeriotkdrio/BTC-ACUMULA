@@ -5,7 +5,12 @@
  * RSI, distância da EMA200, ROC30, vol30, retornos futuros (7/30/90/180/365d) e
  * máx. drawdown posterior de 180d — calculados SEM lookahead no estudo.
  * Matching: distância euclidiana ponderada em z-scores (pesos idênticos ao estudo:
- * dd 2.0 · duração 1.5 · F&G 1.5 · dist_EMA200 1.5 · RSI 1.0 · ROC30 1.0 · vol30 1.0);
+ * dd 2.0 · duração 1.5 · F&G 1.5 · dist_EMA200 1.5 · RSI 1.0 · ROC30 1.0 · vol30 1.0).
+ * DIFERENÇA METODOLÓGICA DOCUMENTADA (auditoria final/EXP-17): o estudo offline (analogs_study.py)
+ * incluía MVRV com peso 1.5 e exclusão por par (NaN); aqui a dimensão MVRV é OMITIDA para que TODAS
+ * as linhas comparem as MESMAS 7 dimensões (MVRV ausente antes de 2011 tornaria as distâncias
+ * heterogêneas). Efeito medido no EXP-17: K=40 do snapshot = 40/40 com dd≤−50, mediana +45,1%
+ * — métrica mais conservadora que a principal; a divergência vs estudo é declarada nos relatórios.
  * dimensões ausentes (−999) são excluídas por par com renormalização de pesos.
  * A leitura é HONESTA: inclui os análogos que deram errado (ex.: 2014-09/10).
  */
