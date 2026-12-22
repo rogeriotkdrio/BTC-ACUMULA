@@ -95,7 +95,7 @@ export default function MarketPage() {
         <Segmented value={iv} onChange={setIv} options={IV} />
         <div className="mt-2 flex gap-1.5">
           {(["ema", "vol", "rsi"] as const).map((k) => (
-            <button key={k} onClick={() => setShow({ ...show, [k]: !show[k] })} className={`rounded-full border px-3 py-1 text-[11px] font-bold ${show[k] ? "border-gold text-gold" : "border-line text-muted"}`}>
+            <button key={k} onClick={() => setShow({ ...show, [k]: !show[k] })} className={`rounded-sm border px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.12em] ${show[k] ? "border-btc text-btc" : "border-line text-muted"}`}>
               {k === "ema" ? "EMA 20/50" : k === "vol" ? "Volume" : "RSI"}
             </button>
           ))}
@@ -103,7 +103,7 @@ export default function MarketPage() {
         <div className="mt-3">
           {F ? <PriceChart F={F} interval={iv} show={show} /> : <Empty>{loading ? "Carregando candles…" : "Sem candles suficientes para este período."}</Empty>}
         </div>
-        {show.ema && <p className="mt-1 text-[10px] text-muted"><span className="text-gold">━ EMA 20</span> · <span style={{ color: "#5b9cff" }}>━ EMA 50</span> · somente candles fechados</p>}
+        {show.ema && <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted"><span className="text-btc">━ EMA 20</span> · <span className="text-fg">╌ EMA 50</span> · somente candles fechados</p>}
       </Card>
 
       <Card delay={60}>

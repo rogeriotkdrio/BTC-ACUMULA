@@ -146,8 +146,8 @@ export default function WalletPage() {
                   {t.note && <div className="truncate text-[11px] italic text-muted">“{t.note}”</div>}
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <button aria-label="Editar" onClick={() => setMode({ kind: t.type, editing: t })} className="rounded-full bg-card2 p-2"><Pencil size={14} /></button>
-                  <button aria-label="Remover" onClick={() => remove(t)} className="rounded-full bg-card2 p-2 text-down"><Trash2 size={14} /></button>
+                  <button aria-label="Editar" onClick={() => setMode({ kind: t.type, editing: t })} className="rounded-sm bg-card2 p-2"><Pencil size={14} /></button>
+                  <button aria-label="Remover" onClick={() => remove(t)} className="rounded-sm bg-card2 p-2 text-down"><Trash2 size={14} /></button>
                 </div>
               </li>
             ))}

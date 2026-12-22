@@ -26,7 +26,7 @@ function CandleShape(props: { x?: number; y?: number; width?: number; height?: n
   const { o, h, l, c, up } = payload;
   const span = h - l || 1;
   const py = (p: number) => y + ((h - p) / span) * height;
-  const color = up ? "#0ecb81" : "#f6465d";
+  const color = up ? "var(--up)" : "var(--down)";
   const cx = x + width / 2;
   const top = py(Math.max(o, c));
   const bot = py(Math.min(o, c));
@@ -63,14 +63,14 @@ export function PriceChart({ F, interval, show }: { F: Features; interval: Inter
       up: cd.close >= cd.open,
     };
   });
-  const axis = { tick: { fill: "var(--muted)", fontSize: 10 }, axisLine: false, tickLine: false } as const;
-  const tip = { contentStyle: { background: "var(--card2)", border: "1px solid var(--line)", borderRadius: 12, fontSize: 11 } };
+  const axis = { tick: { fill: "var(--muted)", fontSize: 10, fontFamily: "var(--ff-mono)" }, axisLine: false, tickLine: false } as const;
+  const tip = { contentStyle: { background: "var(--card)", border: "1px solid var(--line-strong)", borderRadius: 6, fontSize: 11, fontFamily: "var(--ff-mono)", letterSpacing: "0.04em" } };
   return (
     <div className="space-y-1">
       <div className="h-64">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={rows} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-            <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
+            <CartesianGrid stroke="var(--line)" vertical={false} />
             <XAxis dataKey="label" {...axis} minTickGap={40} />
             <YAxis orientation="right" width={48} domain={["auto", "auto"]} {...axis} tickFormatter={(v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v.toFixed(0))} />
             <Tooltip
@@ -84,8 +84,8 @@ export function PriceChart({ F, interval, show }: { F: Features; interval: Inter
               }}
             />
             <Bar dataKey="range" shape={<CandleShape />} isAnimationActive={false} />
-            {show.ema && <Line type="monotone" dataKey="ema20" stroke="#fcd535" strokeWidth={1.4} dot={false} isAnimationActive={false} connectNulls />}
-            {show.ema && <Line type="monotone" dataKey="ema50" stroke="#5b9cff" strokeWidth={1.4} dot={false} isAnimationActive={false} connectNulls />}
+            {show.ema && <Line type="monotone" dataKey="ema20" stroke="#f7931a" strokeWidth={1.2} dot={false} isAnimationActive={false} connectNulls />}
+            {show.ema && <Line type="monotone" dataKey="ema50" stroke="var(--fg)" strokeDasharray="2 3" strokeWidth={1} dot={false} isAnimationActive={false} connectNulls strokeOpacity={0.8} />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -98,7 +98,7 @@ export function PriceChart({ F, interval, show }: { F: Features; interval: Inter
               <Tooltip {...tip} formatter={(v) => [Number(v).toFixed(2), "Volume"]} />
               <Bar dataKey="vol" isAnimationActive={false}>
                 {rows.map((r, i) => (
-                  <Cell key={i} fill={r.up ? "#0ecb8166" : "#f6465d66"} />
+                  <Cell key={i} fill={r.up ? "var(--up)" : "var(--down)"} fillOpacity={0.35} />
                 ))}
               </Bar>
             </BarChart>
@@ -111,10 +111,10 @@ export function PriceChart({ F, interval, show }: { F: Features; interval: Inter
             <LineChart data={rows} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
               <XAxis dataKey="label" hide />
               <YAxis orientation="right" width={48} domain={[0, 100]} ticks={[30, 70]} {...axis} />
-              <ReferenceLine y={70} stroke="#f6465d" strokeDasharray="3 3" />
-              <ReferenceLine y={30} stroke="#0ecb81" strokeDasharray="3 3" />
+              <ReferenceLine y={70} stroke="var(--down)" strokeDasharray="3 3" strokeOpacity={0.7} />
+              <ReferenceLine y={30} stroke="var(--up)" strokeDasharray="3 3" strokeOpacity={0.7} />
               <Tooltip {...tip} formatter={(v) => [Number(v).toFixed(1), "RSI 14"]} />
-              <Line type="monotone" dataKey="rsi" stroke="#b37bff" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
+              <Line type="monotone" dataKey="rsi" stroke="var(--fg)" strokeWidth={1.2} dot={false} isAnimationActive={false} connectNulls strokeOpacity={0.9} />
             </LineChart>
           </ResponsiveContainer>
         </div>

@@ -1,21 +1,34 @@
 @import "tailwindcss";
 
+/* ————————————————————————————————————————————————————————————————
+   BTC ACUMULA — "MINERAL TERMINAL"
+   Direção de arte: terminal quantitativo × editorial financeira.
+   Grafite mineral, tinta marfim, hairlines, laranja Bitcoin estratégico,
+   verde ácido apenas para resultado positivo. Tipografia:
+   Instrument Serif (display) · JetBrains Mono (dados) · Archivo (corpo).
+   ———————————————————————————————————————————————————————————————— */
+
 :root {
-  --app: #0b0e11;
-  --card: #161a1e;
-  --card2: #1e2329;
-  --line: #2b3139;
-  --fg: #eaecef;
-  --muted: #848e9c;
+  --app: #0c0d0f;
+  --card: #121316;
+  --card2: #17181c;
+  --line: rgba(234, 230, 219, 0.1);
+  --line-strong: rgba(234, 230, 219, 0.24);
+  --fg: #eae6db;
+  --muted: #8f8d84;
+  --ff-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --ff-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ff-body: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --app: #f3f4f6;
-  --card: #ffffff;
-  --card2: #eef0f3;
-  --line: #e1e4e8;
-  --fg: #1e2329;
-  --muted: #6b7686;
+  --app: #f2efe8;
+  --card: #faf8f3;
+  --card2: #eceae2;
+  --line: rgba(22, 21, 15, 0.14);
+  --line-strong: rgba(22, 21, 15, 0.3);
+  --fg: #171610;
+  --muted: #6d6a5f;
   color-scheme: light;
 }
 
@@ -24,12 +37,25 @@
   --color-card: var(--card);
   --color-card2: var(--card2);
   --color-line: var(--line);
+  --color-linestrong: var(--line-strong);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-btc: #f7931a;
-  --color-gold: #fcd535;
-  --color-up: #0ecb81;
-  --color-down: #f6465d;
+  --color-gold: #f7931a; /* acento ÚNICO: o antigo dourado vira laranja Bitcoin */
+  --color-up: #a3e635; /* verde ácido — somente resultados positivos */
+  --color-down: #e5484d; /* vermelho mineral */
+  --color-amber: #e0b341; /* âmbito de alerta (dados desatualizados) */
+  --font-display: var(--ff-display);
+  --font-mono: var(--ff-mono);
+  --font-sans: var(--ff-body);
+}
+
+/* raios contidos — painéis, não bolhas de SaaS */
+@theme {
+  --radius-lg: 5px;
+  --radius-xl: 6px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
 }
 
 html,
@@ -40,13 +66,50 @@ body {
   overscroll-behavior-y: none;
 }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--ff-body);
+  letter-spacing: 0.01em;
 }
 input,
 select,
 textarea {
   font-size: 16px;
 }
+
+/* ——— assinaturas visuais ——— */
+
+/* kicker técnico: rótulo mono em caixa alta, exclusivo de dados/labels */
+.kicker {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* régua de tique: divisória que remete a eixo de preço / blocos */
+.tick-rule {
+  height: 11px;
+  background:
+    linear-gradient(var(--line-strong), var(--line-strong)) top / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 12px) top / 100% 5px no-repeat;
+}
+
+/* malha técnica ultra-sutil para o hero (ciclos, grade de tempo) */
+.grid-bg {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* piscada discreta quando um dado atualiza — a interface respira */
+@keyframes pulseOnce {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+.flash { animation: pulseOnce 0.55s ease; }
+
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
@@ -55,7 +118,7 @@ textarea {
   from { transform: translateY(100%); }
   to { transform: none; }
 }
-.fade-up { animation: fadeUp 0.35s ease both; }
+.fade-up { animation: fadeUp 0.3s ease both; }
 .sheet-up { animation: sheetUp 0.25s ease both; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .spin { animation: spin 0.9s linear infinite; }

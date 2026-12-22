@@ -335,3 +335,37 @@ patrimônio com fonte/timestamp. Simulador: separado em 1 Carteira atual / 2 Apo
 exibia data de referência + cache ✓. Backtests (EXP-10 vs P1): comparação honesta no RELATORIO
 §20 — vantagem FULL +8,4% BTC, OOS +0,6% (marginal), DEV: DCA puro ganha; mdd −70,1 vs −69,1;
 leitura conservadora mantida (sem reotimização).
+
+---
+
+# CONTINUAÇÃO 7 — REDESIGN DE IDENTIDADE "MINERAL TERMINAL" (2026-12-19)
+
+**Usuário**: identidade visual própria, terminal quantitativo × editorial financeira; zero mudança
+de lógica; mobile primeiro; ícone próprio; 3 direções debatidas; não parecer template de IA.
+
+**Debate de direção (3 conceitos, não variações de cor)**:
+1. **GRID INSTITUCIONAL** (estilo relatório anual/Bloomberg E-paper): fundo marfim claro, serifas
+   enormes, tabelas com hairlines — MÁXIMA originalidade editorial, mas (i) perde a leitura
+   noturna crítica para acompanhar preço, (ii) risco de parecer "blog", (iii) contraste fraco para
+   candles em telas pequenas. DESCARTADA como base.
+2. **SWISS TERMINAL** (neutralidade suíça: branco/preto puro, vermelho único, grid ortodoxo,
+   Helvetica-like): precisão máxima e zero clichê, mas (a) vermelho como acento colide com o
+   verde/vermelho SEMÂNTICO de P&L (a cor perde informação), (b) frieza total desconecta do
+   universo Bitcoin, (c) pouco espaço para a assinatura ₿. DESCARTADA como base.
+3. **MINERAL TERMINAL** (escolhida): grafite mineral (#0C0D0F) + tinta marfim (#EAE6DB) + laranja
+   Bitcoin como ÚNICO acento de marca (não decora: marca dados de acumulação/marca do app) +
+   verde ácido (#A3E635) apenas para resultado positivo + vermelho mineral (#E5484D) semântico.
+   Tipografia tripla: **Instrument Serif** (display editorial) × **JetBrains Mono** (dados) ×
+   **Archivo** (corpo). Assinaturas gráficas: hairlines, **régua de tiques** (eixo de preço/blocos),
+   **malha técnica** no hero, **ScoreBar em 20 blocos** (escassez/acumulação), **era de halving**
+   como barra de ciclo. Mobile-first preservado (max-w-md, áreas de toque ≥44px).
+
+**Implementação (zero lógica)**: globals.css (paleta + tokens + .kicker/.tick-rule/.grid-bg/
+.flash) · ui.tsx (Card/Title/Badge/Stat/Btn/Field/Select/Sheet/Toggle/Progress/Empty/Segmented/
+ScoreBar em blocos) · Shell (masthead editorial + nav mono com indicador) · Home = HERO editorial
+(preço tabular + acumulado em laranja como protagonista + régua + era de halving) · PriceChart
+(hairlines sólidas, EMA20 laranja, EMA50 marfim tracejada, tooltip mono) · manifest/ícone próprios
+(₿ mineral gerado, 169 KB 512²). Fontes via @fontsource (build offline, sem Google no CI).
+Resíduos da paleta antiga eliminados (fcd535/5b9cff/b37bff/hard-coded/accent). Verificação de
+qualidade: nenhuma superfície com gradiente, rounded-3xl, bolha SaaS ou dourado genérico.
+Testes 107/107 · tsc limpo · build OK. Auditorias visuais anteriores (§16–20) intactas.
