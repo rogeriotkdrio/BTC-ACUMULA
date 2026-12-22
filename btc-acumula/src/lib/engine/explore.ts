@@ -33,7 +33,7 @@ const topFactors = (...lists: Factor[][]): string[] =>
     .map((f) => f.label);
 
 const BEAR_NOTE =
-  "BEAR MARKET é contexto de risco, NÃO impedimento de compra: as zonas com melhor evidência de acumulação (dd≤−50 → nível FORTE, mediana 365d +127%; OOS +99%) aparecem EM mercados de baixa. O que o regime muda é o CURTO prazo (mediana 180d +4,0% em BEAR vs +38,6% fora dele) — por isso reforço sempre em tranches.";
+  "BEAR MARKET é contexto de risco, NÃO impedimento de compra: as zonas com melhor evidência de acumulação (dd≤−50 → nível FORTE, mediana 365d +128,5%; OOS +109,8%; 178 episódios) aparecem EM mercados de baixa. O que o regime muda é o CURTO prazo (mediana 180d +4,0% em BEAR vs +38,6% fora dele) — por isso reforço sempre em tranches.";
 
 export function marketIntelligence(a: AnalysisResult): Intelligence {
   if (!a.ready || !a.evaluation) {

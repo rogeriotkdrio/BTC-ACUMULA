@@ -57,7 +57,7 @@ export const LEVEL_EVIDENCE: Record<OpportunityLevel, string> = {
   AGUARDAR_EXTRA: "mediana 365d +17,1% (n=124) — mercado caro/esticado: sem vantagem para reforço",
   NORMAL: "mediana 365d +65,4% (n=3.427) — DCA integral segue como base",
   BOA: "mediana 365d +164,8% (n=437; OOS +13,3% — amostra OOS pequena)",
-  FORTE: "mediana 365d +127,2% (n=435; OOS +99,4%) e classe dd≤−60 sem estabilização: +119% (n=1.255; 86% positivos)",
+  FORTE: "regra atual: mediana 365d +128,5% (1.003 dias = 178 episódios independentes; 78% positivos; OOS +109,8%) · classe dd≤−60 sem estabilização: +119,1% (860 dias = 483 episódios; 93% positivos; OOS +83,9%) — EXP-17",
   EXCEPCIONAL: "mediana 365d +123,2% (n=876; OOS +75,2%) · mdd180 −9,2% · 93,8% positivos",
 };
 
@@ -118,7 +118,7 @@ export interface OpportunityAssessment {
 /**
  * Base por nível (cada base cita a mediana validada; EXP-10 Parte B + EXP-12 Parte B):
  *  ALERTA_RISCO 10 (365d −15,6%; 45,8% pos) · AGUARDAR_EXTRA 25 (+17,1%) · NORMAL 45 (+65,4%)
- *  BOA 65 (+164,8%; OOS +13,3%) · FORTE 85 (+127,2%; OOS +99,4%) · EXCEPCIONAL 96 (+123,2%; mdd −9,2%)
+ *  BOA 65 (+164,8%; OOS +13,3%; 245 episódios) · FORTE 85 (+128,5%; OOS +109,8%; 178 episódios) · EXCEPCIONAL 96 (+115,7%; OOS +74,2%; 133 episódios — EXP-17)
  * Moduladores com evidência própria: estabilização +5 (atual-like 180d +36,7% vs −15,9%),
  * capitulação +3 (180d +44,4%, n=51), vol de capitulação +2 (ganhadores 87% vs 74%),
  * euforia −10 (F&G≥75 & distE50≥25 → 365d negativo). Clamp 0-100.
@@ -172,7 +172,7 @@ export function isStabilizing(f: OpportunityInput): boolean {
 /**
  * Classificador ACUMULA-2 (função pura). Especificação idêntica ao EXP-10
  * (`level_row`), com um refinamento divulgado: dd≤−60 sem estabilização também é
- * FORTE (classe dd≤−50 sem estabilização: 365d +119%, 86% positivos, n=1.255).
+ * FORTE (classe dd≤−50 sem estabilização: 365d +119,1%, 93% positivos, 860 dias = 483 episódios — EXP-17).
  */
 export function classifyOpportunity(f: OpportunityInput): OpportunityAssessment {
   const dd = f.ddAth;
@@ -195,7 +195,8 @@ export function classifyOpportunity(f: OpportunityInput): OpportunityAssessment 
     level = "EXCEPCIONAL";
   } else if (deep50) {
     // FORTE para todo dd≤−50 — evidência EXP-10: com estabilização +133% (n=385) e sem +119%
-    // (n=1.255; 86% positivos) em 365d; hoje mesmo sem estabilização é zona FORTE de acumulação.
+    // (860 dias = 483 episódios; 93% positivos; OOS +83,9%) em 365d; hoje mesmo sem estabilização
+    // é zona FORTE de acumulação.
     level = "FORTE";
   } else if (moderate40 && stabil) {
     level = "BOA";
@@ -253,7 +254,7 @@ function verdictText(level: OpportunityLevel, dd: number, stabil: boolean): stri
     case "EXCEPCIONAL":
       return `SIM — cenário historicamente excepcional de acumulação (${dd.toFixed(0)}% da máxima${stabil ? " com estabilização confirmada" : ""}): mediana de +123% em 365d nas 876 situações comparáveis, com a MENOR queda adicional típica (−9,2% de mdd180) e 94% de resultados positivos. Manter o DCA integral, usar a escada da reserva em tranches e considerar aporte reforçado se o modo adaptativo estiver ligado. Não é fundo garantido: é a melhor zona estatística já mapeada pelo app.`;
     case "FORTE":
-      return `SIM com disciplina — confluência favorável (${dd.toFixed(0)}% da máxima${stabil ? ", estabilização ativa" : ", ainda sem estabilização"}): mediana +127% em 365d (OOS +99%). Histórico manda pacing: medianas negativas em 7-90d são comuns aqui — comprar em tranches mensais, nunca de uma vez.`;
+      return `SIM com disciplina — confluência favorável (${dd.toFixed(0)}% da máxima${stabil ? ", estabilização ativa" : ", ainda sem estabilização"}): mediana +128,5% em 365d (178 episódios independentes; OOS +109,8%). Histórico manda pacing: medianas negativas em 7-90d são comuns aqui — comprar em tranches mensais, nunca de uma vez.`;
     case "BOA":
       return `Cenário favorável moderado (dd ${dd.toFixed(0)}% com estabilização): mediana +165% em 365d no período completo — mas a amostra fora da amostra é pequena (n≈44, +13%). DCA integral + tranche da reserva com teto mensal.`;
     case "NORMAL":
