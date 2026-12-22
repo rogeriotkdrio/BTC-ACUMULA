@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
 import { useState } from "react";
 import type { AnalysisResult } from "@/lib/engine/engine";
 import { layerStates, marketIntelligence, strategyInterpretation } from "@/lib/engine/explore";
+import { useMarket } from "@/context/market";
 import type { Check as Chk, Layer } from "@/lib/engine/util";
 import { Badge, Card, ScoreBar, Title, toneBg, toneText, type Tone } from "./ui";
 
@@ -97,6 +98,8 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
   }
   const ev = a.evaluation;
   const topBlocked = ev.top.blocked;
+  const mkt = useMarket();
+  const stabil = ev.buy.layer.factors.some((f) => f.key === "estabil" && f.points > 0);
   return (
     <Card delay={180}>
       <Title right={<Badge tone={ev.regime.regime === "BULL" ? "green" : ev.regime.regime === "BEAR" ? "orange" : "yellow"}>{ev.regime.label} · contexto de risco, não impedimento</Badge>}>Resumo da estratégia</Title>
@@ -104,11 +107,13 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
         <ScoreBar label="BUY SCORE · atratividade de acumulação (ACUMULA-2)" score={ev.buy.score} tone="bg-up" />
         <ScoreBar label="SELL PARCIAL" score={ev.partial.score} tone="bg-btc" />
         <ScoreBar label={topBlocked ? "SELL TOPO (BLOQUEADO — sem investigação de topo fora da zona de máximas)" : "SELL TOPO"} score={ev.top.score} tone="bg-down" />
+        <p className="text-[11px] text-muted">Atratividade histórica — não é garantia de fundo. Estatísticas auditadas por episódios (EXP-17).</p>
       </div>
       <div className="mt-3 flex flex-wrap gap-1.5">
         <Badge tone={statusTone(a.buyStatus)}>BUY: {a.buyStatus}</Badge>
         <Badge tone={statusTone(a.partialStatus)}>PARCIAL: {a.partialStatus}</Badge>
         <Badge tone={statusTone(a.topStatus)}>TOPO: {a.topStatus}</Badge>
+        <Badge tone={stabil ? "green" : "orange"}>ESTABILIZAÇÃO: {stabil ? "Ativa" : "Pendente"}</Badge>
       </div>
       <p className="mt-3 text-sm">
         <span className="font-bold">Interpretação: </span>
@@ -117,7 +122,11 @@ export function StrategySummary({ a }: { a: AnalysisResult }) {
       <p className="mt-2 text-[11px] text-muted">
         Estratégia ACUMULA-2 (motor de oportunidade — EXP-9/10/11/12): decisão diária, somente candles fechados. O BUY SCORE mede a
         atratividade da ACUMULAÇÃO (profundidade + estabilização + capitulação), não critérios de tendência: BEAR é contexto de risco,
-        não impedimento de compra. Scores são contexto, não ordens.
+        não impedimento de compra. Scores são contexto, não ordens. Sem estabilização, a escada da reserva NÃO libera tranche (aguarda
+        RSI↑ e fechamento↑) — o DCA-base segue integral.
+      </p>
+      <p className="mt-1 text-[10px] text-muted">
+        Fonte: Binance spot (BTCUSDT){mkt.lastUpdate ? ` · atualizado ${new Date(mkt.lastUpdate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}{mkt.stale ? " · dados atrasados" : ""}.
       </p>
     </Card>
   );

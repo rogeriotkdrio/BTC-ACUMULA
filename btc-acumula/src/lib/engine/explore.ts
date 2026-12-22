@@ -51,24 +51,26 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
   // Apresentação (missão visual 2026-12-19): conclusão curta + indicadores + "Entenda o cenário".
   if (opp && (opp.level === "EXCEPCIONAL" || opp.level === "FORTE" || opp.level === "BOA")) {
     const label = opp.level === "EXCEPCIONAL" ? "OPORTUNIDADE EXCEPCIONAL DE ACUMULAÇÃO" : opp.level === "FORTE" ? "OPORTUNIDADE FORTE DE ACUMULAÇÃO" : "OPORTUNIDADE DE COMPRA";
+    // EXP-17 (auditoria final): estatística PRINCIPAL = grupo do nível atual, regra replicada
+    // no histórico; contagens auditadas por episódios independentes e OOS.
     const STATS: Record<string, { label: string; value: string }[]> = {
       EXCEPCIONAL: [
-        { label: "Retorno mediano em 365 dias", value: "+123%" },
+        { label: "Retorno mediano em 365 dias", value: "+115,7%" },
         { label: "Resultados positivos", value: "94%" },
-        { label: "MDD180 mediano", value: "−9,2%" },
-        { label: "Amostras comparáveis", value: "876" },
+        { label: "Episódios independentes", value: "133" },
+        { label: "Fora da amostra (2018+)", value: "+74,2%" },
       ],
       FORTE: [
-        { label: "Retorno mediano em 365 dias", value: "+127%" },
-        { label: "Resultados positivos", value: "79%" },
-        { label: "MDD180 mediano", value: "−17,0%" },
-        { label: "Amostras comparáveis", value: "435" },
+        { label: "Retorno mediano em 365 dias", value: "+128,5%" },
+        { label: "Resultados positivos", value: "78%" },
+        { label: "Episódios independentes", value: "178" },
+        { label: "Fora da amostra (2018+)", value: "+109,8%" },
       ],
       BOA: [
-        { label: "Retorno mediano em 365 dias", value: "+165%" },
+        { label: "Retorno mediano em 365 dias", value: "+164,8%" },
         { label: "Resultados positivos", value: "63%" },
-        { label: "MDD180 mediano", value: "−20,0%" },
-        { label: "Amostras comparáveis", value: "437" },
+        { label: "Episódios independentes", value: "245" },
+        { label: "Fora da amostra (2018+)", value: "+13,3%" },
       ],
     };
     const SHORT: Record<string, string> = {
@@ -85,7 +87,8 @@ export function marketIntelligence(a: AnalysisResult): Intelligence {
       BEAR_NOTE,
       opp.risks,
       `O que mudaria o veredito: ${opp.whatWouldChange.replace("Mudaria o veredito: ", "")}`,
-      `Fontes: EXP-9 (analogias, K=60) · EXP-10 (níveis calibrados, mediana 180d monotônica) · dataset QA'd 2010-2026. Análise probabilística — NUNCA ordem de compra.`,
+      `Amostra e independência (EXP-17): contagens por DIA incluem dias consecutivos do mesmo episódio; por episódios independentes — EXCEPCIONAL 133 (dur. média 11,3d), FORTE 178 (5,7d), BOA 245 (1,8d); medianas POR EPISÓDIO +114,6..+149,6% (a conclusão não depende da contagem diária). IC95 bootstrap por blocos de 30d: EXCEPCIONAL [+78,+145] · FORTE [+59,+242] · BOA [−34,+288] — intervalo largo = menor confiança (BOA).`,
+      `Estatística PRINCIPAL = grupo do nível atual (regra replicada no histórico); números de outras famílias (faixa de profundidade, analogias por estado completo) são COMPLEMENTARES — definições na aba Acumulação. Fontes: EXP-10/12 (níveis) · EXP-17 (episódios/bootstrap) · EXP-9 (analogias) · dataset QA'd 2010-2026. Análise probabilística — NUNCA ordem de compra.`,
     ].join("\n\n");
     return {
       label,
