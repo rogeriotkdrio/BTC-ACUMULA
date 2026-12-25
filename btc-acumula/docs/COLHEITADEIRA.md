@@ -97,3 +97,24 @@ margem por passo e o texto completo via **Copiar plano**. Três estados:
 
 Selo de validade em todos os estados: "calculado com preço X às HH:MM · reavalie se andar >0,5%".
 Motor: `buildManualPlan`/`planToText`/`nextDirective` em `lib/colheita.ts` (testes dedicados).
+
+## Modo AUDITOR — ordens programadas (padrão da aba)
+
+O usuário descartou o bot como executor: o app é o **auditor** da estratégia. Fluxo:
+
+1. **Armar** — no gatilho (RSI 18/82 + banda 2,6σ no 1h fechado), o pacote abre no cartão
+   **FAÇA ISSO** com os 6 pontos: C1–C4 limites, disjuntor STOP-MARKET e alvo EMA20, com preço e
+   quantidade exatos.
+2. **Posicionar UMA VEZ** — o operador coloca as ordens na Binance Futures e confirma com
+   "Ordens posicionadas ✓" (`placeDossier`). No modo auditor a C1 vira **LIMITE na base** (não
+   mercado): tudo descansa na corretora; se o preço não voltar à base, o pacote não inicia (filtro).
+3. **Auditar** — o painel mostra cada ordem com estado ao vivo (PENDENTE/EXECUTADA/CANCELADA,
+   preenchimento detectado pelo preço real tocando o nível), médio, PnL flutuante, distância do
+   disjuntor e a **diretiva do momento** ("Aguardando a C3 executar — faltam X%", "FECHE TUDO no
+   toque da EMA20", "FECHE TUDO no recuo de 0,8% do pico"). O preço real de cada limite é ajustável
+   (`editLayerPrice` — margem constante, qty recalculada, marcado com *).
+4. **Fechar** — saída a mercado manual na instrução; disjuntor e time stop protegem
+   server-side/por tempo. Cada ciclo encerrado entra no histórico com PnL auditado.
+
+Motor: `placeDossier`/`editLayerPrice`/`auditState` + `nextDirective(placed)` em `lib/colheita.ts`.
+O bot `bot/colheitadeira.py` permanece no repositório como alternativa de automação (testnet).

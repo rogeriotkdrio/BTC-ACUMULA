@@ -141,6 +141,8 @@ export interface ShadowLayer {
   filled: boolean;
   canceled: boolean;
   filledAt: number | null;
+  /** true se o operador ajustou o preço manualmente (auditoria usa o preço real dele). */
+  edited?: boolean;
 }
 
 export interface ShadowCycle {
@@ -154,9 +156,12 @@ export interface ShadowCycle {
   breaker: number;
   trailOn: boolean;
   peak: number | null;
+  /** Modo auditor: true quando o operador confirmou que posicionou as ordens na corretora. */
+  placed?: boolean;
+  placedAt?: number | null;
 }
 
-export type EvKind = "TRIGGER" | "LAYER" | "TRAIL_ON" | "HARVEST" | "BREAKER" | "TIME_STOP" | "ARM" | "COOLDOWN_END" | "INFO";
+export type EvKind = "TRIGGER" | "LAYER" | "TRAIL_ON" | "HARVEST" | "BREAKER" | "TIME_STOP" | "ARM" | "COOLDOWN_END" | "INFO" | "PLACED" | "EDIT";
 
 export interface ShadowEvent {
   t: number;
@@ -204,7 +209,9 @@ export function sanitizeShadow(raw: unknown): ShadowState {
   return {
     v: 3,
     bank: typeof r.bank === "number" ? r.bank : s.bank,
-    cycle: r.cycle ?? null,
+    cycle: r.cycle
+      ? { ...r.cycle, placed: r.cycle.placed === true, placedAt: r.cycle.placedAt ?? null }
+      : null,
     armed: { LONG: r.armed?.LONG ?? true, SHORT: r.armed?.SHORT ?? true },
     cooldownUntil: typeof r.cooldownUntil === "number" ? r.cooldownUntil : 0,
     harvests: typeof r.harvests === "number" ? r.harvests : 0,
@@ -426,6 +433,44 @@ export function filledCount(cyc: ShadowCycle): number {
   return cyc.layers.filter((L) => L.filled).length;
 }
 
+// ---------------------------------------------------------------------------
+// Modo AUDITOR — o operador posiciona as ordens programadas e o app audita
+// ---------------------------------------------------------------------------
+export interface TransformResult {
+  state: ShadowState;
+  event: ShadowEvent | null;
+}
+
+/** Confirma que o pacote de ordens foi posicionado na corretora → auditoria ativa. */
+export function placeDossier(prev: ShadowState): TransformResult {
+  if (!prev.cycle || prev.cycle.placed) return { state: prev, event: null };
+  const now = Date.now();
+  const cyc: ShadowCycle = { ...prev.cycle, placed: true, placedAt: now };
+  const ev: ShadowEvent = { t: now, kind: "PLACED", side: cyc.side, msg: `Ordens confirmadas na corretora — auditoria ativa (${filledCount(cyc)}/4 camadas já executadas)` };
+  return { state: { ...prev, cycle: cyc, log: [...prev.log, ev].slice(-300) }, event: ev };
+}
+
+/** Ajusta o preço real de uma ordem limite pendente (margem constante; qty recalculada). */
+export function editLayerPrice(prev: ShadowState, idx: number, price: number): TransformResult {
+  if (!prev.cycle || !Number.isFinite(price) || price <= 0) return { state: prev, event: null };
+  const cyc = prev.cycle;
+  const L = cyc.layers.find((x) => x.idx === idx);
+  if (!L || L.filled || L.canceled || L.idx === 1) return { state: prev, event: null };
+  const now = Date.now();
+  const layers = cyc.layers.map((x) => (x.idx === idx ? { ...x, price, qty: (x.margin * CFG.lev) / price, edited: true } : x));
+  const ev: ShadowEvent = { t: now, kind: "EDIT", side: cyc.side, msg: `Preço da C${idx} ajustado para ${fmtPx(price)} (${fmtQty(layers[idx - 1].qty)} BTC) — auditoria passa a usar o seu preço real` };
+  return { state: { ...prev, cycle: { ...cyc, layers }, log: [...prev.log, ev].slice(-300) }, event: ev };
+}
+
+/** Estado legível de cada ordem do pacote para a tabela de auditoria. */
+export type OrderAudit = "PENDENTE" | "EXECUTADA" | "CANCELADA";
+
+export function auditState(L: ShadowLayer): OrderAudit {
+  if (L.filled) return "EXECUTADA";
+  if (L.canceled) return "CANCELADA";
+  return "PENDENTE";
+}
+
 export function distToBreakerPct(cyc: ShadowCycle, price: number): number {
   return ((cyc.breaker - price) / price) * 100 * sgnOf(cyc.side);
 }
@@ -451,12 +496,22 @@ export function assess(v: ColheitaView, st: ShadowState): Assessment {
     const cyc = st.cycle;
     const pnl = cyclePnl(cyc, v.price);
     const d = distToBreakerPct(cyc, v.price);
+    if (!cyc.placed) {
+      return {
+        kind: "CICLO",
+        side: cyc.side,
+        tone: "yellow",
+        headline: `POSIIONE O PACOTE ${cyc.side}`,
+        detail: `O gatilho abriu o pacote de ordens (${cyc.base.toFixed(1)}). Posicione as ordens do cartão FAÇA ISSO na Binance Futures e confirme com "Ordens posicionadas ✓" para ativar a auditoria.`,
+        cascade,
+      };
+    }
     return {
       kind: "CICLO",
       side: cyc.side,
       tone: cyc.side === "LONG" ? "green" : "orange",
-      headline: `CICLO ${cyc.side} ATIVO`,
-      detail: `${filledCount(cyc)}/4 camadas · médio ${cyc.avgPrice?.toFixed(1) ?? "—"} · PnL ${pnl != null ? (pnl >= 0 ? "+" : "") + pnl.toFixed(2) : "—"} USDT · disjuntor a ${d.toFixed(1)}%${cyc.trailOn ? " · TRAILING ON" : ""}`,
+      headline: `AUDITORIA ATIVA — ${cyc.side}`,
+      detail: `${filledCount(cyc)}/4 camadas executadas · médio ${cyc.avgPrice?.toFixed(1) ?? "—"} · PnL ${pnl != null ? (pnl >= 0 ? "+" : "") + pnl.toFixed(2) : "—"} USDT · disjuntor a ${d.toFixed(1)}%${cyc.trailOn ? " · TRAILING ON" : ""} · sente e aguarde: o app avisa cada execução.`,
       cascade,
     };
   }
@@ -661,12 +716,19 @@ export interface Directive {
   detail: string;
 }
 
-/** Próxima ação do operador manual durante um ciclo vivo (ordem do bot). */
-export function nextDirective(cyc: ShadowCycle, ema20: number | null, price: number): Directive {
+/** Próxima ação do operador durante um ciclo vivo (ordem do bot; modo auditor ajusta o texto). */
+export function nextDirective(cyc: ShadowCycle, ema20: number | null, price: number, placed = false): Directive {
   const sell = cyc.side === "LONG" ? "COMPRAR" : "VENDER";
   const pending = cyc.layers.find((L) => !L.filled && !L.canceled);
   if (pending) {
     const off = CFG.offsets[pending.idx - 1] * 100;
+    if (placed) {
+      const dist = ((pending.price - price) / price) * 100 * sgnOf(cyc.side);
+      return {
+        headline: `Aguardando a ordem C${pending.idx} executar`,
+        detail: `LIMITE ${sell} ${fmtQty(pending.qty)} BTC @ ${fmtPx(pending.price)} (faltam ${Math.abs(dist).toFixed(2)}% do preço atual). Nada a fazer: a ordem está na corretora. Se o preço chegar, ela executa sozinha — o app avisa.`,
+      };
+    }
     return {
       headline: `Deixe descansando a ordem LIMITE C${pending.idx}`,
       detail: `${sell} ${fmtQty(pending.qty)} BTC @ ${fmtPx(pending.price)} (${cyc.side === "LONG" ? "−" : "+"}${off.toFixed(1)}%) na Binance Futures. Não a cancele: ela é parte do médio. Disjuntor ${fmtPx(cyc.breaker)} já deve estar posicionado.`,
@@ -675,12 +737,12 @@ export function nextDirective(cyc: ShadowCycle, ema20: number | null, price: num
   if (cyc.trailOn && cyc.peak != null) {
     const alvo = cyc.side === "LONG" ? cyc.peak * (1 - CFG.trailCb) : cyc.peak * (1 + CFG.trailCb);
     return {
-      headline: "Trailing ativo — feche TUDO no recuo de 0,8% do pico",
+      headline: placed ? "FECHE TUDO no recuo de 0,8% do pico" : "Trailing ativo — feche TUDO no recuo de 0,8% do pico",
       detail: `Pico ${fmtPx(cyc.peak)} → gatilho de saída ${fmtPx(alvo)} (agora ${fmtPx(price)}). Ao disparar: ${sell === "COMPRAR" ? "VENDER" : "COMPRAR"} ${fmtQty(cyc.filledQty)} BTC a mercado reduceOnly e cancelar ordens.`,
     };
   }
   return {
-    headline: "Alvo: feche TUDO no toque da EMA20(1h)",
+    headline: placed ? "FECHE TUDO no toque da EMA20(1h)" : "Alvo: feche TUDO no toque da EMA20(1h)",
     detail: `Posição atual ${fmtQty(cyc.filledQty)} BTC (médio ${cyc.avgPrice ? fmtPx(cyc.avgPrice) : "—"}). Feche a mercado reduceOnly quando o preço tocar ${ema20 != null ? fmtPx(ema20) : "a EMA20"} (agora ${fmtPx(price)}), com ganho ≥ custos sobre o médio.`,
   };
 }
