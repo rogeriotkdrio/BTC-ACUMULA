@@ -225,7 +225,7 @@ export default function ColheitaPage() {
     void kvSet(SHADOW_KEY, fresh).catch(() => undefined);
     void kvSet(NOTIF_KEY, {}).catch(() => undefined);
     setConfirmReset(false);
-    setFlash("Simulador-sombra reiniciado.");
+    setFlash("Auditoria reiniciada.");
   }, [confirmReset]);
 
   const A = st && view ? assess(view, st) : null;
@@ -346,7 +346,7 @@ export default function ColheitaPage() {
             <Badge tone={cyc ? (cyc.side === "LONG" ? "green" : "orange") : "gray"}>{cyc ? `${cyc.side} ${filledCount(cyc)}/4` : "SEM CICLO"}</Badge>
           }
         >
-          Simulador-sombra
+          Resultados (banca simulada)
         </Title>
         {st && cyc && view ? (
           <div className="space-y-2">
@@ -364,7 +364,7 @@ export default function ColheitaPage() {
           </div>
         ) : (
           <p className="font-mono text-[11px] leading-snug text-muted">
-            Aguardando um extremo real de 1h (RSI ≤{CFG.rsiLong} com fechamento fora da banda 2,6σ — ou o espelho ≥{CFG.rsiShort}). Quando disparar, o ciclo é simulado aqui camada por camada com dados reais.
+            Aguardando um extremo real de 1h (RSI ≤{CFG.rsiLong} com fechamento fora da banda 2,6σ — ou o espelho ≥{CFG.rsiShort}). Quando disparar, o pacote é auditado aqui camada por camada com dados reais.
           </p>
         )}
         {st && (
