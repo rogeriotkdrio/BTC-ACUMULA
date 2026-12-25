@@ -561,3 +561,126 @@ export const REASON_LABEL: Record<string, string> = {
   DISJUNTOR: "disjuntor",
   "TIME STOP 72h": "time stop",
 };
+
+// ---------------------------------------------------------------------------
+// Plano manual "FAÇA ISSO" — a operação pronta para execução manual na
+// Binance Futures, com todas as especificações de preço/quantidade.
+// Os números vêm dos MESMOS cálculos do simulador-sombra (buildLadder/breaker).
+// ---------------------------------------------------------------------------
+export type PlanKind = "MERCADO" | "LIMITE" | "DISJUNTOR" | "ALVO";
+
+export interface PlanStep {
+  idx: number;
+  kind: PlanKind;
+  action: "COMPRAR" | "VENDER" | "FECHAR";
+  /** Quantidade em BTC já com o stepSize de 0,001 da Binance aplicado (arredondamento para baixo). */
+  qtyBtc: number | null;
+  price: number | null;
+  offsetPct: number | null;
+  margin: number | null;
+  note: string;
+}
+
+export interface ManualPlan {
+  side: Side;
+  base: number;
+  ema20: number | null;
+  steps: PlanStep[];
+  avgIfFilled: number;
+  totalMargin: number;
+  maxNotional: number;
+  breaker: number;
+}
+
+/** Quantidade em BTC como a Binance aceita (stepSize 0,001 — sempre para baixo). */
+export const fmtQty = (q: number) => (Math.floor(q * 1000) / 1000).toFixed(3);
+/** Preço com 1 decimal (tickSize 0,1). */
+export const fmtPx = (p: number) => p.toFixed(1);
+
+export function buildManualPlan(side: Side, base: number, ema20: number | null): ManualPlan {
+  if (!Number.isFinite(base) || base <= 0) return { side, base: NaN, ema20, steps: [], avgIfFilled: NaN, totalMargin: CFG.cycleMargin, maxNotional: CFG.cycleMargin * CFG.lev, breaker: NaN };
+  const rows = buildLadder(base, side);
+  const steps: PlanStep[] = rows.map((r) => ({
+    idx: r.idx,
+    kind: r.idx === 1 ? "MERCADO" : "LIMITE",
+    action: side === "LONG" ? "COMPRAR" : "VENDER",
+    qtyBtc: r.qty,
+    price: r.price,
+    offsetPct: r.offsetPct,
+    margin: r.margin,
+    note: r.idx === 1 ? "a mercado, imediato no fechamento do gatilho" : "ordem limite (maker) descansando na corretora",
+  }));
+  const brk = breakerPrice(base, side);
+  steps.push({
+    idx: 5,
+    kind: "DISJUNTOR",
+    action: "FECHAR",
+    qtyBtc: null,
+    price: brk,
+    offsetPct: null,
+    margin: null,
+    note: "STOP-MARKET fecha TUDO automaticamente ao tocar (proteção server-side)",
+  });
+  steps.push({
+    idx: 6,
+    kind: "ALVO",
+    action: "FECHAR",
+    qtyBtc: null,
+    price: ema20,
+    offsetPct: null,
+    margin: null,
+    note: "feche TUDO a mercado quando o preço tocar a EMA20(1h)",
+  });
+  return { side, base, ema20, steps, avgIfFilled: weightedAvg(rows), totalMargin: CFG.cycleMargin, maxNotional: CFG.cycleMargin * CFG.lev, breaker: brk };
+}
+
+/** Texto pronto para acompanhar/colar — versão textual do cartão. */
+export function planToText(plan: ManualPlan): string {
+  const sell = plan.side === "LONG" ? "COMPRAR" : "VENDER";
+  const buy = plan.side === "LONG" ? "VENDER" : "COMPRAR";
+  const close = `FECHAR TUDO (${buy} a mercado, reduceOnly)`;
+  const L: string[] = [];
+  L.push(`FAÇA ISSO — COLHEITADEIRA ${plan.side} (base ${fmtPx(plan.base)})`);
+  for (const s of plan.steps) {
+    if (s.kind === "MERCADO" || s.kind === "LIMITE") {
+      const off = s.offsetPct ? ` (${plan.side === "LONG" ? "−" : "+"}${s.offsetPct.toFixed(1)}%)` : "";
+      L.push(`${s.idx}. ${s.kind} ${sell} ${fmtQty(s.qtyBtc ?? 0)} BTC @ ${fmtPx(s.price ?? 0)}${off} — ${s.note} [margem ${s.margin?.toFixed(0)} USDT]`);
+    } else if (s.kind === "DISJUNTOR") {
+      L.push(`${s.idx}. DISJUNTOR ${close} @ ${fmtPx(s.price ?? 0)} (±8,5%) — ${s.note}`);
+    } else {
+      L.push(`${s.idx}. ALVO ${close} quando tocar ${s.price != null ? fmtPx(s.price) : "EMA20(1h)"} — ${s.note}`);
+    }
+  }
+  L.push(`Médio se encher: ${fmtPx(plan.avgIfFilled)} | Margem total: ${plan.totalMargin.toFixed(0)} USDT | 5x ISOLADA | Nocional máx: ${plan.maxNotional.toFixed(0)} USDT`);
+  L.push("Valide alavancagem e margem disponível antes de enviar. Guia informativo — não é recomendação.");
+  return L.join("\n");
+}
+
+export interface Directive {
+  headline: string;
+  detail: string;
+}
+
+/** Próxima ação do operador manual durante um ciclo vivo (ordem do bot). */
+export function nextDirective(cyc: ShadowCycle, ema20: number | null, price: number): Directive {
+  const sell = cyc.side === "LONG" ? "COMPRAR" : "VENDER";
+  const pending = cyc.layers.find((L) => !L.filled && !L.canceled);
+  if (pending) {
+    const off = CFG.offsets[pending.idx - 1] * 100;
+    return {
+      headline: `Deixe descansando a ordem LIMITE C${pending.idx}`,
+      detail: `${sell} ${fmtQty(pending.qty)} BTC @ ${fmtPx(pending.price)} (${cyc.side === "LONG" ? "−" : "+"}${off.toFixed(1)}%) na Binance Futures. Não a cancele: ela é parte do médio. Disjuntor ${fmtPx(cyc.breaker)} já deve estar posicionado.`,
+    };
+  }
+  if (cyc.trailOn && cyc.peak != null) {
+    const alvo = cyc.side === "LONG" ? cyc.peak * (1 - CFG.trailCb) : cyc.peak * (1 + CFG.trailCb);
+    return {
+      headline: "Trailing ativo — feche TUDO no recuo de 0,8% do pico",
+      detail: `Pico ${fmtPx(cyc.peak)} → gatilho de saída ${fmtPx(alvo)} (agora ${fmtPx(price)}). Ao disparar: ${sell === "COMPRAR" ? "VENDER" : "COMPRAR"} ${fmtQty(cyc.filledQty)} BTC a mercado reduceOnly e cancelar ordens.`,
+    };
+  }
+  return {
+    headline: "Alvo: feche TUDO no toque da EMA20(1h)",
+    detail: `Posição atual ${fmtQty(cyc.filledQty)} BTC (médio ${cyc.avgPrice ? fmtPx(cyc.avgPrice) : "—"}). Feche a mercado reduceOnly quando o preço tocar ${ema20 != null ? fmtPx(ema20) : "a EMA20"} (agora ${fmtPx(price)}), com ganho ≥ custos sobre o médio.`,
+  };
+}

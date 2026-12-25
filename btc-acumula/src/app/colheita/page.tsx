@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BellOff, RotateCcw, Target } from "lucide-react";
+import { Bell, BellOff, Check, ClipboardCheck, Copy, RotateCcw, Target } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Disclaimer } from "@/components/Shell";
@@ -11,17 +11,20 @@ import {
   REASON_LABEL,
   SHADOW_KEY,
   assess,
-  breakerPrice,
-  buildLadder,
+  buildManualPlan,
   computeView,
   cyclePnl,
   distToBreakerPct,
   filledCount,
+  fmtPx,
+  fmtQty,
   newShadowState,
+  nextDirective,
   planAlerts,
+  planToText,
   sanitizeShadow,
   stepShadow,
-  weightedAvg,
+  type ManualPlan,
   type ShadowState,
   type Side,
 } from "@/lib/colheita";
@@ -31,6 +34,7 @@ import { kvGet, kvSet } from "@/lib/storage";
 
 const NOTIF_KEY = "colheita:notif:v1";
 const SOUND_KEY = "colheita:som";
+const CHECKLIST_KEY = "colheita:checklist:v1";
 
 function beep() {
   try {
@@ -75,6 +79,62 @@ function RsiGauge({ rsi }: { rsi: number | null }) {
   );
 }
 
+function PlanSteps({
+  plan,
+  checklist,
+  done,
+  onToggle,
+}: {
+  plan: ManualPlan;
+  checklist: boolean;
+  done: Record<number, boolean>;
+  onToggle: (i: number) => void;
+}) {
+  const baseTone = plan.side === "LONG" ? "text-up" : "text-btc";
+  return (
+    <div className="mt-2 space-y-1.5 font-mono text-[11px]">
+      {plan.steps.map((s) => {
+        const tone = s.kind === "DISJUNTOR" ? "text-down" : s.kind === "ALVO" ? "text-up" : baseTone;
+        const checked = checklist && (s.idx === 1 || !!done[s.idx]);
+        const off = s.offsetPct ? `${plan.side === "LONG" ? "−" : "+"}${s.offsetPct.toFixed(1)}%` : null;
+        return (
+          <div key={s.idx} className={`flex items-start gap-2 border-b border-line pb-1.5 ${checked ? "opacity-50" : ""}`}>
+            {checklist ? (
+              <button aria-label={`Marcar passo ${s.idx}`} onClick={() => onToggle(s.idx)} className={`mt-0.5 grid h-4 w-4 shrink-0 place-items-center border ${done[s.idx] ? "border-up bg-up/20" : "border-line"}`}>
+                {checked && <Check size={11} className="text-up" />}
+              </button>
+            ) : (
+              <span className={`w-5 shrink-0 font-bold ${tone}`}>{s.idx}</span>
+            )}
+            <div className="min-w-0 flex-1">
+              <span className={`font-bold ${tone}`}>{s.kind}</span>{" "}
+              {s.qtyBtc != null ? (
+                <span className="tabular-nums">
+                  <b>{s.action}</b> {fmtQty(s.qtyBtc)} BTC @ <b>{fmtPx(s.price ?? 0)}</b>
+                  {off && <span className="text-muted"> ({off})</span>}
+                  <span className="text-muted"> · margem {s.margin?.toFixed(0)}</span>
+                </span>
+              ) : (
+                <span className="tabular-nums">
+                  <b>{plan.side === "LONG" ? "VENDER TUDO" : "COMPRAR TUDO"}</b>
+                  {s.price != null && (
+                    <>
+                      {" @ "}
+                      <b>{fmtPx(s.price)}</b>
+                    </>
+                  )}
+                  <span className="text-muted"> · {s.kind === "DISJUNTOR" ? "proteção" : "realização"}</span>
+                </span>
+              )}
+              <span className="block text-[9px] leading-snug text-muted">{s.note}</span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ColheitaPage() {
   const m = useMarket();
   const [st, setSt] = useState<ShadowState | null>(null);
@@ -86,6 +146,8 @@ export default function ColheitaPage() {
   const [sideSel, setSideSel] = useState<Side>("LONG");
   const [confirmReset, setConfirmReset] = useState(false);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [check, setCheck] = useState<{ openedAt: number; done: Record<number, boolean> }>({ openedAt: 0, done: {} });
+  const [copied, setCopied] = useState(false);
 
   // carga do estado persistido (simulador-sombra + alertas)
   useEffect(() => {
@@ -96,6 +158,8 @@ export default function ColheitaPage() {
       setSt(loaded);
       const n = await kvGet<Record<string, number>>(NOTIF_KEY).catch(() => undefined);
       if (n) sentRef.current = n;
+      const c = await kvGet<{ openedAt: number; done: Record<number, boolean> }>(CHECKLIST_KEY).catch(() => undefined);
+      if (c) setCheck(c);
       setSound(localStorage.getItem(SOUND_KEY) === "1");
       if (typeof Notification !== "undefined") setPerm(Notification.permission);
     })();
@@ -161,9 +225,44 @@ export default function ColheitaPage() {
 
   const A = st && view ? assess(view, st) : null;
   const cyc = st?.cycle ?? null;
-  const previewRows = useMemo(() => (view ? buildLadder(view.price, sideSel) : []), [view, sideSel]);
-  const previewAvg = previewRows.length ? weightedAvg(previewRows) : NaN;
-  const previewBrk = view ? breakerPrice(view.price, sideSel) : NaN;
+  const livePlan = cyc && view ? buildManualPlan(cyc.side, cyc.base, view.ema20) : null;
+  const armPlan = !cyc && view ? buildManualPlan(sideSel, view.price, view.ema20) : null;
+  const plan = livePlan ?? armPlan;
+  const directive = cyc && view ? nextDirective(cyc, view.ema20, view.price) : null;
+  const residual = st && !st.cycle && st.history[0] && m.now - st.history[0].closedAt < 7_200_000 ? st.history[0] : null;
+
+  // checklist derivado do ciclo vigente (sem effect): novo ciclo → mapa vazio; passo 1 é automático
+  const liveOa = cyc?.openedAt ?? 0;
+  const doneMap = check.openedAt === liveOa ? check.done : {};
+  const toggleStep = useCallback(
+    (idx: number) => {
+      const baseDone = check.openedAt === liveOa ? check.done : {};
+      const next: { openedAt: number; done: Record<number, boolean> } = { openedAt: liveOa, done: { ...baseDone, [idx]: !baseDone[idx] } };
+      setCheck(next);
+      void kvSet(CHECKLIST_KEY, next).catch(() => undefined);
+    },
+    [check, liveOa],
+  );
+
+  const copy = useCallback(async (p: ManualPlan) => {
+    const txt = planToText(p);
+    try {
+      await navigator.clipboard.writeText(txt);
+    } catch {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      } catch {
+        /* clipboard indisponível */
+      }
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  }, []);
   const livePnl = cyc && view ? cyclePnl(cyc, view.price) : null;
   const totals = st ? { pnl: st.bank - CFG.bankStart, ratio: st.breakers > 0 ? (st.harvests / st.breakers).toFixed(1) : st.harvests > 0 ? "∞" : "—" } : null;
 
@@ -260,48 +359,58 @@ export default function ColheitaPage() {
         </div>
       </Card>
 
-      {/* 3) PLANO DO PRÓXIMO CICLO — escada projetada do preço atual */}
+      {/* 3) FAÇA ISSO — a operação pronta para execução manual na Binance Futures */}
       <Card delay={120}>
-        <Title right={<Badge tone="gray">{fmtUsd(CFG.cycleMargin, 0)} · {CFG.lev}x</Badge>}>Plano do próximo ciclo</Title>
-        <Segmented
-          value={sideSel}
-          onChange={setSideSel}
-          options={[
-            { v: "LONG" as Side, l: "LONG (capitulação)" },
-            { v: "SHORT" as Side, l: "SHORT (euforia)" },
-          ]}
-        />
-        {view ? (
+        <Title right={<Badge tone={cyc ? "orange" : "gray"}>{fmtUsd(CFG.cycleMargin, 0)} · {CFG.lev}x</Badge>}>FAÇA ISSO</Title>
+        {view && plan ? (
           <>
-            <div className="mt-3 space-y-1.5 font-mono text-[11px]">
-              <div className="grid grid-cols-[2.2rem_1fr_3.6rem_4.2rem] gap-1 border-b border-line pb-1 font-bold uppercase tracking-[0.1em] text-muted">
-                <span>#</span>
-                <span>Preço</span>
-                <span className="text-right">Peso</span>
-                <span className="text-right">Margem</span>
+            {directive && (
+              <div className="mb-3 rounded-md border border-btc/40 bg-btc/10 px-3 py-2">
+                <p className="font-mono text-[12px] font-bold uppercase tracking-[0.08em] text-btc">▶ {directive.headline}</p>
+                <p className="mt-1 font-mono text-[11px] leading-snug text-fg">{directive.detail}</p>
               </div>
-              {previewRows.map((r) => (
-                <div key={r.idx} className="grid grid-cols-[2.2rem_1fr_3.6rem_4.2rem] gap-1 tabular-nums">
-                  <span className={r.idx === 1 ? "text-btc" : "text-muted"}>{r.idx === 1 ? "C1" : `C${r.idx}`}</span>
-                  <span>
-                    {fmtUsd(r.price, 1)} <span className="text-muted">{sideSel === "LONG" ? "−" : "+"}{r.offsetPct.toFixed(1)}%</span>
-                  </span>
-                  <span className="text-right text-muted">{r.weightPct.toFixed(1)}%</span>
-                  <span className="text-right">{r.margin.toFixed(0)} USDT</span>
-                </div>
-              ))}
-            </div>
+            )}
+            {!cyc && (
+              <Segmented
+                value={sideSel}
+                onChange={setSideSel}
+                options={[
+                  { v: "LONG" as Side, l: "LONG (capitulação)" },
+                  { v: "SHORT" as Side, l: "SHORT (euforia)" },
+                ]}
+              />
+            )}
+            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+              {cyc
+                ? `Ciclo sombra aberto @ ${fmtPx(plan.base)} — execute os passos pendentes na Binance Futures:`
+                : `Operação a executar QUANDO o alerta GATILHO ${sideSel} disparar (base estimada pelo preço atual):`}
+            </p>
+            <PlanSteps plan={plan} checklist={!!cyc} done={doneMap} onToggle={toggleStep} />
             <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2">
-              <Stat label="Médio se encher" value={fmtUsd(previewAvg, 1)} sub={fmtPct((previewAvg / view.price - 1) * 100, 2)} />
-              <Stat label="Disjuntor" value={fmtUsd(previewBrk, 1)} sub={`${fmtPct(-CFG.stopPct * 100 * (sideSel === "LONG" ? 1 : -1), 1, false)}`} valueClass="text-down" />
-              <Stat label="Nocional máx." value={fmtUsd(CFG.cycleMargin * CFG.lev, 0)} sub="5x isolada" />
+              <Stat label="Médio se encher" value={fmtUsd(plan.avgIfFilled, 1)} sub={fmtPct((plan.avgIfFilled / plan.base - 1) * 100, 2)} />
+              <Stat label="Disjuntor" value={fmtUsd(plan.breaker, 1)} sub="STOP-MARKET automático" valueClass="text-down" />
+              <Stat label="Nocional máx." value={fmtUsd(plan.maxNotional, 0)} sub={`${plan.totalMargin.toFixed(0)} USDT de margem`} />
             </div>
-            <p className="mt-2 font-mono text-[10px] leading-snug text-muted">
-              Camada 1 entra a mercado no fechamento do gatilho; C2–C4 são ordens limite maker que ficam na corretora. Realização: toque na EMA20(1h) com ganho mínimo ou trailing +{ (CFG.trailOn * 100).toFixed(1) }% / −{ (CFG.trailCb * 100).toFixed(1) }%.
+            <Btn variant="soft" className="mt-3 w-full" onClick={() => void copy(plan)}>
+              <span className="inline-flex items-center gap-2">
+                {copied ? <ClipboardCheck size={14} /> : <Copy size={14} />}
+                {copied ? "Plano copiado" : "Copiar plano"}
+              </span>
+            </Btn>
+            <p className="mt-2 font-mono text-[9px] leading-snug text-muted">
+              {cyc
+                ? "Marque cada passo conforme executar de verdade na corretora — o checklist é só seu, a sombra não enxerga sua conta."
+                : "Preços recalculados a cada atualização; no gatilho a base vira a abertura do candle seguinte."}{" "}
+              Calculado com preço {fmtPx(view.price)} às {fmtTime(m.lastUpdate ?? m.now)} · reavalie se o preço andar &gt;0,5%.
             </p>
           </>
         ) : (
-          <Empty>Sem preço para projetar a escada.</Empty>
+          <Empty>Sem preço para montar a operação.</Empty>
+        )}
+        {residual && (
+          <div className="mt-3 rounded-md border border-amber/40 bg-amber/10 px-3 py-2 font-mono text-[10px] leading-snug text-amber">
+            Ciclo sombra encerrado ({REASON_LABEL[residual.reason] ?? residual.reason.toLowerCase()}) — se a sua execução manual ainda tem posição residual, feche TUDO a mercado (reduceOnly) agora e confira o histórico acima.
+          </div>
         )}
       </Card>
 
