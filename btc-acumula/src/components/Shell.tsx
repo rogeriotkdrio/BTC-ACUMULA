@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BarChart3, Home, PiggyBank, RefreshCw, Settings, Wallet, WifiOff, FlaskConical } from "lucide-react";
+import { AlertTriangle, BarChart3, Home, PiggyBank, RefreshCw, Settings, Target, Wallet, WifiOff, FlaskConical } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -12,6 +12,7 @@ const NAV = [
   { href: "/", label: "Início", icon: Home },
   { href: "/carteira", label: "Carteira", icon: Wallet },
   { href: "/mercado", label: "Mercado", icon: BarChart3 },
+  { href: "/colheita", label: "Colheita", icon: Target },
   { href: "/acumulacao", label: "Acumulação", icon: PiggyBank },
 ];
 
@@ -73,7 +74,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="flex-1 space-y-3 px-4 pb-28 pt-3">{ready ? children : <div className="py-20 text-center font-mono text-xs text-muted">Carregando seus dados locais…</div>}</main>
 
       <nav className="safe-bottom fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 border-t border-line bg-app/95 backdrop-blur">
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {NAV.map(({ href, label, icon: Icon }) => {
             const on = href === "/" ? path === "/" : path.startsWith(href);
             return (

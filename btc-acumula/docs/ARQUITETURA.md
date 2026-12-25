@@ -145,3 +145,10 @@ CAPITULAÇÃO (RSI≤25 & dd>50%), ativa na janela de acumulação mesmo em BEAR
 `planNotifications` (pura): 1 por janela (padrão 6 h), nunca repete chave, separa **alertas técnicos** de
 **avisos informativos**, respeita desativação. Eventos novos: janela de acumulação, SELL PARCIAL sugerido,
 alerta estrutural ativo, mudança de regime.
+
+## Colheitadeira (aba Colheita)
+Guia de oportunidade + simulador-sombra da estratégia de reversão à média em extremos de 1h
+(escada 4 camadas 5x, realização EMA20/trailing, disjuntor 8,5%). Motor puro em `lib/colheita.ts`
+(mesma spec canônica do executor `bot/colheitadeira.py`), estado sombra em IndexedDB
+(`colheita:shadow:v3`), alertas locais reutilizando `deliver`/`requestPermission`. A aba nunca
+executa ordens; especificação e arbitragens em `docs/COLHEITADEIRA.md`.
