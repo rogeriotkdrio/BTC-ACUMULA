@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  assess,
+  auditState,
   breakerPrice,
   buildLadder,
   buildManualPlan,
   computeView,
+  editLayerPrice,
+  placeDossier,
   fmtQty,
   newShadowState,
   nextDirective,
@@ -342,5 +346,76 @@ describe('diretiva do operador (ciclo vivo)', () => {
     expect(d.headline).toContain('EMA20');
     expect(d.detail).toContain('99.5');
     expect(d.detail).toContain('10.411 BTC');
+  });
+});
+
+describe("modo auditor: pacote posicionado + ajuste de preço real", () => {
+  const view = {
+    closed: flat(),
+    forming: flat(),
+    rsiClosed: 50,
+    rsiNow: 50,
+    bbuClosed: 110,
+    bblClosed: 90,
+    ema20: 99.5,
+    ret24h: 1,
+    price: 99,
+  };
+
+  const opened = run(
+    newShadowState(),
+    inp({ closed: C(100, 101, 94.5, 95), forming: C(95, 95.5, 94.8, 95.1), rsiClosed: 16, bblClosed: 96, livePrice: 95.1 }),
+  );
+
+  it("placeDossier marca placed, registra evento e é idempotente", () => {
+    const r1 = placeDossier(opened);
+    expect(r1.event?.kind).toBe("PLACED");
+    expect(r1.state.cycle?.placed).toBe(true);
+    expect(r1.state.cycle?.placedAt).toBeGreaterThan(0);
+    const r2 = placeDossier(r1.state);
+    expect(r2.event).toBeNull();
+    expect(r2.state).toBe(r1.state);
+    const r3 = placeDossier(newShadowState()); // sem ciclo: nada
+    expect(r3.state.cycle).toBeNull();
+  });
+
+  it("editLayerPrice recalcula qty mantendo a margem e marca edited", () => {
+    const placed = placeDossier(opened).state;
+    const { state, event } = editLayerPrice(placed, 2, 97.77);
+    const L = state.cycle!.layers.find((x) => x.idx === 2)!;
+    expect(L.price).toBeCloseTo(97.77, 6);
+    expect(L.qty).toBeCloseTo((35 * 5) / 97.77, 8); // margem 35 USDT × 5x
+    expect(L.edited).toBe(true);
+    expect(event?.msg).toContain("97.8");
+    expect(state.cycle!.layers.find((x) => x.idx === 3)!.edited).toBeFalsy();
+  });
+
+  it("editLayerPrice recusa camada executada, cancelada ou C1 e preço inválido", () => {
+    const placed = placeDossier(opened).state; // C1 já preenchida a mercado
+    expect(editLayerPrice(placed, 1, 90).state).toBe(placed);
+    expect(editLayerPrice(placed, 2, NaN).state).toBe(placed);
+    expect(editLayerPrice(placed, 2, -5).state).toBe(placed);
+  });
+
+  it("assess exibe POSIIONE O PACOTE antes e AUDITORIA ATIVA depois", () => {
+    const a1 = assess(view, opened);
+    expect(a1.headline).toContain("POSIIONE O PACOTE LONG");
+    const a2 = assess(view, placeDossier(opened).state);
+    expect(a2.headline).toContain("AUDITORIA ATIVA — LONG");
+    expect(a2.detail).toContain("sente e aguarde");
+  });
+
+  it("nextDirective(placed) vira instrução de espera com distância", () => {
+    const placed = placeDossier(opened).state;
+    const d = nextDirective(placed.cycle!, 96, 94.9, true);
+    expect(d.headline).toContain("Aguardando a ordem C2 executar");
+    expect(d.detail).toContain("@ 93.6"); // C2 = base 95 × 0.985
+    expect(d.detail).toContain("Nada a fazer");
+  });
+
+  it("auditState mapeia os três estados das ordens", () => {
+    expect(auditState({ idx: 2, price: 98, qty: 1, margin: 35, filled: true, canceled: false, filledAt: 1 })).toBe("EXECUTADA");
+    expect(auditState({ idx: 3, price: 97, qty: 1, margin: 55, filled: false, canceled: true, filledAt: null })).toBe("CANCELADA");
+    expect(auditState({ idx: 4, price: 96, qty: 1, margin: 90, filled: false, canceled: false, filledAt: null })).toBe("PENDENTE");
   });
 });

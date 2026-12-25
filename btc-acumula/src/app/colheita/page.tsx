@@ -1,10 +1,10 @@
 "use client";
 
-import { Bell, BellOff, Check, ClipboardCheck, Copy, RotateCcw, Target } from "lucide-react";
+import { Bell, BellOff, Check, ClipboardCheck, Copy, Pencil, RotateCcw, Target } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Disclaimer } from "@/components/Shell";
-import { Badge, Btn, Card, Empty, Progress, Segmented, Stat, Title, Toggle, pnlColor } from "@/components/ui";
+import { Badge, Btn, Card, Empty, Field, Progress, Segmented, Sheet, Stat, Title, Toggle, pnlColor } from "@/components/ui";
 import { useMarket } from "@/context/market";
 import {
   CFG,
@@ -20,6 +20,9 @@ import {
   fmtQty,
   newShadowState,
   nextDirective,
+  auditState,
+  editLayerPrice,
+  placeDossier,
   planAlerts,
   planToText,
   sanitizeShadow,
@@ -148,6 +151,8 @@ export default function ColheitaPage() {
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [check, setCheck] = useState<{ openedAt: number; done: Record<number, boolean> }>({ openedAt: 0, done: {} });
   const [copied, setCopied] = useState(false);
+  const [sheetOrder, setSheetOrder] = useState<{ idx: number; price: number } | null>(null);
+  const [orderPrice, setOrderPrice] = useState("");
 
   // carga do estado persistido (simulador-sombra + alertas)
   useEffect(() => {
@@ -228,8 +233,39 @@ export default function ColheitaPage() {
   const livePlan = cyc && view ? buildManualPlan(cyc.side, cyc.base, view.ema20) : null;
   const armPlan = !cyc && view ? buildManualPlan(sideSel, view.price, view.ema20) : null;
   const plan = livePlan ?? armPlan;
-  const directive = cyc && view ? nextDirective(cyc, view.ema20, view.price) : null;
+  const directive = cyc && view ? nextDirective(cyc, view.ema20, view.price, cyc.placed === true) : null;
   const residual = st && !st.cycle && st.history[0] && m.now - st.history[0].closedAt < 7_200_000 ? st.history[0] : null;
+
+  const confirmPlaced = useCallback(() => {
+    const cur = stRef.current;
+    if (!cur?.cycle) return;
+    const { state, event } = placeDossier(cur);
+    stRef.current = state;
+    setSt(state);
+    void kvSet(SHADOW_KEY, state).catch(() => undefined);
+    if (event) {
+      setFlash("Auditoria ativada — o app acompanha cada execução das suas ordens.");
+      if (flashTimer.current) clearTimeout(flashTimer.current);
+      flashTimer.current = setTimeout(() => setFlash(null), 9000);
+    }
+  }, []);
+
+  const saveOrderPrice = useCallback(() => {
+    const cur = stRef.current;
+    const idx = sheetOrder?.idx;
+    const v = parseFloat(orderPrice.replace(",", "."));
+    if (!cur?.cycle || !idx || !Number.isFinite(v) || v <= 0) {
+      setSheetOrder(null);
+      return;
+    }
+    const { state, event } = editLayerPrice(cur, idx, v);
+    stRef.current = state;
+    setSt(state);
+    void kvSet(SHADOW_KEY, state).catch(() => undefined);
+    if (event) setFlash(event.msg);
+    setSheetOrder(null);
+    setOrderPrice("");
+  }, [sheetOrder, orderPrice]);
 
   // checklist derivado do ciclo vigente (sem effect): novo ciclo → mapa vazio; passo 1 é automático
   const liveOa = cyc?.openedAt ?? 0;
@@ -359,9 +395,11 @@ export default function ColheitaPage() {
         </div>
       </Card>
 
-      {/* 3) FAÇA ISSO — a operação pronta para execução manual na Binance Futures */}
+      {/* 3) FAÇA ISSO — ordens programadas: onde deixar cada ordem + auditoria ao vivo */}
       <Card delay={120}>
-        <Title right={<Badge tone={cyc ? "orange" : "gray"}>{fmtUsd(CFG.cycleMargin, 0)} · {CFG.lev}x</Badge>}>FAÇA ISSO</Title>
+        <Title right={<Badge tone={cyc ? (cyc.placed ? "orange" : "yellow") : "gray"}>{cyc ? (cyc.placed ? "AUDITORIA ON" : "POSIIONAR") : `${fmtUsd(CFG.cycleMargin, 0)} · ${CFG.lev}x`}</Badge>}>
+          FAÇA ISSO — ordens programadas
+        </Title>
         {view && plan ? (
           <>
             {directive && (
@@ -380,36 +418,110 @@ export default function ColheitaPage() {
                 ]}
               />
             )}
-            <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-              {cyc
-                ? `Ciclo sombra aberto @ ${fmtPx(plan.base)} — execute os passos pendentes na Binance Futures:`
-                : `Operação a executar QUANDO o alerta GATILHO ${sideSel} disparar (base estimada pelo preço atual):`}
-            </p>
-            <PlanSteps plan={plan} checklist={!!cyc} done={doneMap} onToggle={toggleStep} />
-            <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2">
-              <Stat label="Médio se encher" value={fmtUsd(plan.avgIfFilled, 1)} sub={fmtPct((plan.avgIfFilled / plan.base - 1) * 100, 2)} />
-              <Stat label="Disjuntor" value={fmtUsd(plan.breaker, 1)} sub="STOP-MARKET automático" valueClass="text-down" />
-              <Stat label="Nocional máx." value={fmtUsd(plan.maxNotional, 0)} sub={`${plan.totalMargin.toFixed(0)} USDT de margem`} />
-            </div>
-            <Btn variant="soft" className="mt-3 w-full" onClick={() => void copy(plan)}>
-              <span className="inline-flex items-center gap-2">
-                {copied ? <ClipboardCheck size={14} /> : <Copy size={14} />}
-                {copied ? "Plano copiado" : "Copiar plano"}
-              </span>
-            </Btn>
-            <p className="mt-2 font-mono text-[9px] leading-snug text-muted">
-              {cyc
-                ? "Marque cada passo conforme executar de verdade na corretora — o checklist é só seu, a sombra não enxerga sua conta."
-                : "Preços recalculados a cada atualização; no gatilho a base vira a abertura do candle seguinte."}{" "}
-              Calculado com preço {fmtPx(view.price)} às {fmtTime(m.lastUpdate ?? m.now)} · reavalie se o preço andar &gt;0,5%.
-            </p>
+            {cyc && cyc.placed ? (
+              <>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                  Ordens posicionadas às {fmtTime(cyc.placedAt ?? cyc.openedAt)} · auditoria com preço real · sente e aguarde:
+                </p>
+                <div className="mt-2 space-y-1.5 font-mono text-[11px]">
+                  {cyc.layers.map((L) => {
+                    const a = auditState(L);
+                    const tone = a === "EXECUTADA" ? "green" : a === "CANCELADA" ? "red" : "gray";
+                    return (
+                      <div key={L.idx} className="flex items-center gap-2 border-b border-line pb-1.5">
+                        <Badge tone={tone} className="shrink-0">{a}</Badge>
+                        <span className="w-7 shrink-0 font-bold">C{L.idx}</span>
+                        <span className="min-w-0 flex-1 tabular-nums">
+                          {L.idx === 1 ? "LIMITE" : "LIMITE"} {plan.side === "LONG" ? "COMPRAR" : "VENDER"} {fmtQty(L.qty)} BTC @ <b>{fmtPx(L.price)}</b>
+                          {L.edited && <span className="text-amber"> *</span>}
+                          {L.filled && L.filledAt && <span className="text-muted"> · {fmtTime(L.filledAt)}</span>}
+                        </span>
+                        {!L.filled && !L.canceled && L.idx > 1 && (
+                          <button
+                            aria-label={`Ajustar preço real da C${L.idx}`}
+                            onClick={() => {
+                              setSheetOrder({ idx: L.idx, price: L.price });
+                              setOrderPrice(L.price.toFixed(1));
+                            }}
+                            className="grid h-7 w-7 shrink-0 place-items-center border border-line active:bg-card2"
+                          >
+                            <Pencil size={12} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div className="flex items-center gap-2 border-b border-line pb-1.5">
+                    <Badge tone="gray" className="shrink-0">AUTO</Badge>
+                    <span className="w-7 shrink-0 font-bold text-down">ST</span>
+                    <span className="min-w-0 flex-1 tabular-nums text-down">
+                      STOP-MARKET {plan.side === "LONG" ? "VENDER TUDO" : "COMPRAR TUDO"} @ <b>{fmtPx(cyc.breaker)}</b> · dispara sozinho ({fmtPct(distToBreakerPct(cyc, view.price), 1)} daqui)
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 border-b border-line pb-1.5">
+                    <Badge tone="gray" className="shrink-0">ALVO</Badge>
+                    <span className="w-7 shrink-0 font-bold text-up">TP</span>
+                    <span className="min-w-0 flex-1 tabular-nums text-up">
+                      {cyc.trailOn && cyc.peak != null ? (
+                        <>Trailing: fechar TUDO @ <b>{fmtPx(cyc.side === "LONG" ? cyc.peak * (1 - CFG.trailCb) : cyc.peak * (1 + CFG.trailCb))}</b> (recuo 0,8% do pico {fmtPx(cyc.peak)})</>
+                      ) : (
+                        <>Fechar TUDO no toque da EMA20 @ <b>{view.ema20 != null ? fmtPx(view.ema20) : "—"}</b> (agora {fmtPx(view.price)})</>
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2">
+                  <Stat label="Médio atual" value={fmtUsd(cyc.avgPrice, 1)} sub={`${filledCount(cyc)}/4 camadas`} />
+                  <Stat label="PnL flutuante" value={fmtUsd(livePnl, 2)} valueClass={pnlColor(livePnl)} sub={`${fmtQty(cyc.filledQty)} BTC`} />
+                  <Stat label="Disjuntor" value={fmtPct(distToBreakerPct(cyc, view.price), 1)} sub="proteção server-side" valueClass="text-down" />
+                </div>
+                <p className="mt-2 font-mono text-[9px] leading-snug text-muted">
+                  * preços que você ajustou. C1 é LIMITE na base — se o preço não voltar, o pacote não inicia (filtro a seu favor). O app avisa cada execução e diz quando fechar TUDO.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
+                  {cyc
+                    ? `Pacote armado @ ${fmtPx(plan.base)} — posicione estas ordens UMA VEZ na Binance Futures e confirme abaixo:`
+                    : `Operação a posicionar QUANDO o alerta GATILHO ${sideSel} disparar (base estimada pelo preço atual):`}
+                </p>
+                <PlanSteps plan={plan} checklist={!!cyc} done={doneMap} onToggle={toggleStep} />
+                {cyc && (
+                  <div className="mt-3 rounded-md border border-line bg-card2 px-3 py-2 font-mono text-[10px] leading-snug text-muted">
+                    Modo ordens programadas: posicione também a C1 como <b className="text-fg">LIMITE @ {fmtPx(cyc.base)}</b> (em vez de mercado) — assim tudo descansa na corretora e você não precisa estar presente. Se o preço não voltar à base, o pacote não inicia: é um filtro a seu favor.
+                  </div>
+                )}
+                <div className="mt-2 grid grid-cols-3 gap-2 border-t border-line pt-2">
+                  <Stat label="Médio se encher" value={fmtUsd(plan.avgIfFilled, 1)} sub={fmtPct((plan.avgIfFilled / plan.base - 1) * 100, 2)} />
+                  <Stat label="Disjuntor" value={fmtUsd(plan.breaker, 1)} sub="STOP-MARKET automático" valueClass="text-down" />
+                  <Stat label="Nocional máx." value={fmtUsd(plan.maxNotional, 0)} sub={`${plan.totalMargin.toFixed(0)} USDT de margem`} />
+                </div>
+                <Btn variant="soft" className="mt-3 w-full" onClick={() => void copy(plan)}>
+                  <span className="inline-flex items-center gap-2">
+                    {copied ? <ClipboardCheck size={14} /> : <Copy size={14} />}
+                    {copied ? "Plano copiado" : "Copiar plano"}
+                  </span>
+                </Btn>
+                {cyc && (
+                  <Btn variant="primary" className="mt-2 w-full" onClick={confirmPlaced}>
+                    <span className="inline-flex items-center gap-2">
+                      <Check size={14} /> Ordens posicionadas ✓ — ativar auditoria
+                    </span>
+                  </Btn>
+                )}
+                <p className="mt-2 font-mono text-[9px] leading-snug text-muted">
+                  Calculado com preço {fmtPx(view.price)} às {fmtTime(m.lastUpdate ?? m.now)} · reavalie se o preço andar &gt;0,5%.
+                </p>
+              </>
+            )}
           </>
         ) : (
           <Empty>Sem preço para montar a operação.</Empty>
         )}
         {residual && (
           <div className="mt-3 rounded-md border border-amber/40 bg-amber/10 px-3 py-2 font-mono text-[10px] leading-snug text-amber">
-            Ciclo sombra encerrado ({REASON_LABEL[residual.reason] ?? residual.reason.toLowerCase()}) — se a sua execução manual ainda tem posição residual, feche TUDO a mercado (reduceOnly) agora e confira o histórico acima.
+            Ciclo encerrado ({REASON_LABEL[residual.reason] ?? residual.reason.toLowerCase()}) — se ainda há posição residual nas suas ordens, feche TUDO a mercado (reduceOnly) agora e confira o histórico acima.
           </div>
         )}
       </Card>
@@ -454,34 +566,48 @@ export default function ColheitaPage() {
         )}
       </Card>
 
-      {/* 6) INTEGRAÇÃO COM O BOT REAL */}
+      {/* 6) COMO FUNCIONA — modelo auditor */}
       <Card delay={300}>
-        <Title>Bot real (seu PC) × esta aba</Title>
-        <ul className="space-y-1.5 font-mono text-[10px] leading-snug text-muted">
-          <li>
-            • O <b className="text-fg">executor</b> é o <code className="text-btc">bot/colheitadeira.py</code> (ccxt + testnet Binance), rodando local no seu PC com as suas chaves. Esta aba <b className="text-fg">não executa ordens</b> — é guia + simulador-sombra.
-          </li>
-          <li>• Os dois usam a MESMA spec canônica v3 ({`RSI ${CFG.rsiLong}/${CFG.rsiShort} · BB 20/${CFG.bbMult}σ · escada 10/17,5/27,5/45% @ 0/1,5/3,5/6% · EMA20 + trailing · disjuntor 8,5% · time stop 72h · cooldown 6h · rearm 40/60 · cascata 12%`}).</li>
-          <li>• Diferenças aceitáveis: RSI/BB do app usam convenção TradingView (stdev populacional); fills simulados sem partial-fill, funding ou slippage; resolução da sombra = atualização do app (≥15s) vs 15s do bot.</li>
-          <li>• Use a razão Colheitas:Disjuntores da sombra como termômetro da tese (precisa &gt; 4:1 no longo prazo).</li>
-          <li>
-            • Detalhes completos e arbitragens: <Link href="/configuracoes" className="text-btc underline">configurações</Link> · docs/COLHEITADEIRA.md no repositório.
-          </li>
+        <Title>Como funciona (modelo auditor)</Title>
+        <ol className="space-y-1.5 font-mono text-[10px] leading-snug text-muted">
+          <li><b className="text-fg">1.</b> O app arma o pacote no gatilho (RSI {CFG.rsiLong}/{CFG.rsiShort} + fechamento fora da banda {CFG.bbMult}σ no 1h fechado).</li>
+          <li><b className="text-fg">2.</b> Você posiciona as ordens <b className="text-fg">UMA VEZ</b> na Binance Futures: C1–C4 limites + STOP-MARKET (o cartão FAÇA ISSO traz preço e quantidade exatos).</li>
+          <li><b className="text-fg">3.</b> Toque em &quot;Ordens posicionadas ✓&quot; — a auditoria passa a usar preço real (ajustável por ordem).</li>
+          <li><b className="text-fg">4.</b> O app avisa cada execução, mantém o médio e o PnL ao vivo e monitora o disjuntor ({CFG.stopPct * 100}%) e o time stop ({CFG.timeStopH}h).</li>
+          <li><b className="text-fg">5.</b> Quando chegar a hora, você recebe &quot;FECHAR TUDO&quot;: alvo EMA20(1h) com ganho ≥ custos ou trailing de 0,8% se o preço passar da média.</li>
+        </ol>
+        <ul className="mt-2 space-y-1 border-t border-line pt-2 font-mono text-[10px] leading-snug text-muted">
+          <li>• Diferenças aceitáveis: RSI/BB do app usam convenção TradingView (stdev populacional); auditoria sem funding/slippage e limitada à resolução do refresh do app (≥15s).</li>
+          <li>• Termômetro da tese: razão <b className="text-fg">Colheitas:Disjuntores &gt; 4:1</b> (mostrada acima).</li>
+          <li>• Automação opcional (um dia): <code className="text-btc">bot/colheitadeira.py</code> executa a mesma spec sozinho na testnet.</li>
+          <li>• Especificação completa e arbitragens: docs/COLHEITADEIRA.md no repositório.</li>
         </ul>
         {perm !== "granted" && (
           <Btn variant="primary" className="mt-3 w-full" onClick={() => void askPermission()}>
             <span className="inline-flex items-center gap-2">
-              <Bell size={14} /> Ativar notificações de gatilho
+              <Bell size={14} /> Ativar notificações de execução
             </span>
           </Btn>
         )}
         {perm === "granted" && (
           <p className="mt-3 flex items-center gap-2 font-mono text-[10px] text-up">
-            <BellOff size={12} className="hidden" />
-            <Bell size={12} /> Notificações ativas — você será avisado de gatilhos, colheitas e disjuntores enquanto a aba estiver aberta.
+            <Bell size={12} /> Notificações ativas — você será avisado de cada execução, colheita e disjuntor enquanto a aba estiver aberta.
           </p>
         )}
       </Card>
+
+      <Sheet open={!!sheetOrder} onClose={() => setSheetOrder(null)} title={`Ajustar preço real (C${sheetOrder?.idx ?? ""})`}>
+        <Field
+          label="Preço da ordem limite (USDT)"
+          hint="Sua margem é mantida; a quantidade é recalculada no stepSize 0,001 da Binance."
+          inputMode="decimal"
+          value={orderPrice}
+          onChange={(e) => setOrderPrice(e.target.value)}
+        />
+        <Btn variant="primary" className="mt-3 w-full" onClick={saveOrderPrice}>
+          Salvar — auditoria passa a usar este preço
+        </Btn>
+      </Sheet>
 
       <Disclaimer />
     </>
