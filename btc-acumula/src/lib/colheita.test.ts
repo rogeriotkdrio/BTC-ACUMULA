@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   breakerPrice,
   buildLadder,
+  buildManualPlan,
   computeView,
+  fmtQty,
   newShadowState,
+  nextDirective,
   planAlerts,
+  planToText,
   stepShadow,
   weightedAvg,
+  type ShadowCycle,
   type ShadowState,
   type StepInput,
 } from "./colheita";
@@ -232,5 +237,110 @@ describe("view e alertas", () => {
     expect(r3.alerts[0].title).toContain("Colheita");
     const r4 = planAlerts([harv], r3.sent, t + 80_000, 60_000); // mesmo evento: nunca repete
     expect(r4.alerts).toHaveLength(0);
+  });
+});
+
+describe('plano manual FAÇA ISSO', () => {
+  const plan = buildManualPlan('LONG', 100, 99.5);
+
+  it('monta 6 passos: mercado + 3 limites + disjuntor + alvo EMA20', () => {
+    expect(plan.steps.map((s) => s.kind)).toEqual(['MERCADO', 'LIMITE', 'LIMITE', 'LIMITE', 'DISJUNTOR', 'ALVO']);
+    expect(plan.steps.map((s) => s.action)).toEqual(['COMPRAR', 'COMPRAR', 'COMPRAR', 'COMPRAR', 'FECHAR', 'FECHAR']);
+  });
+
+  it('quantidades respeitam stepSize 0,001 e somam o nocional do ciclo', () => {
+    for (const s of plan.steps) {
+      if (s.qtyBtc != null) {
+        const snapped = Number(fmtQty(s.qtyBtc));
+        expect(snapped).toBeLessThanOrEqual(s.qtyBtc + 1e-12); // sempre para baixo
+        expect(snapped).toBeGreaterThan(s.qtyBtc - 0.0011); // perda < 1 step
+        expect(fmtQty(s.qtyBtc)).toMatch(/^\d+\.\d{3}$/);
+      }
+    }
+    const totalQty = plan.steps.filter((s) => s.qtyBtc != null).reduce((a, s) => a + (s.qtyBtc ?? 0), 0);
+    expect(totalQty * 100).toBeGreaterThan(990); // ~1000 nocional distribuído nos 4 preços
+    expect(plan.steps[0].qtyBtc).toBeCloseTo(1.0, 8); // 100 USDT nocional @ 100 = 1,000 BTC
+  });
+
+  it('preços da escada, disjuntor e alvo idênticos aos do motor', () => {
+    plan.steps.slice(0, 4).forEach((s, i) => expect(s.price).toBeCloseTo([100, 98.5, 96.5, 94][i], 6));
+    expect(plan.steps[4].price).toBeCloseTo(91.5, 6);
+    expect(plan.steps[5].price).toBeCloseTo(99.5, 6);
+  });
+
+  it('short espelha ações e preços', () => {
+    const S = buildManualPlan('SHORT', 100, 101);
+    expect(S.steps[0].action).toBe('VENDER');
+    expect(S.steps[1].price).toBeCloseTo(101.5, 6);
+    expect(S.steps[4].price).toBeCloseTo(108.5, 6);
+    expect(S.steps[5].price).toBeCloseTo(101, 6);
+  });
+
+  it('base inválida devolve plano vazio sem lançar', () => {
+    const bad = buildManualPlan('LONG', NaN, null);
+    expect(bad.steps).toHaveLength(0);
+    expect(Number.isNaN(bad.breaker)).toBe(true);
+  });
+
+  it('texto copiável contém ordens com preços e avisos', () => {
+    const txt = planToText(plan);
+    expect(txt).toContain('FAÇA ISSO — COLHEITADEIRA LONG');
+    expect(txt).toContain('1. MERCADO COMPRAR 1.000 BTC @ 100.0');
+    expect(txt).toContain('5. DISJUNTOR');
+    expect(txt).toContain('@ 91.5');;
+    expect(txt).toContain('EMA20(1h)');
+    expect(txt).toContain('5x ISOLADA');
+    expect(txt).toContain('não é recomendação');
+  });
+});
+
+describe('diretiva do operador (ciclo vivo)', () => {
+  const mk = (over: Partial<ShadowCycle>): ShadowCycle => ({
+    side: 'LONG',
+    openedAt: 1,
+    base: 100,
+    layers: [
+      { idx: 1, price: 100, qty: 1, margin: 20, filled: true, canceled: false, filledAt: 1 },
+      { idx: 2, price: 98.5, qty: 1.775, margin: 35, filled: false, canceled: false, filledAt: null },
+      { idx: 3, price: 96.5, qty: 2.849, margin: 55, filled: false, canceled: false, filledAt: null },
+      { idx: 4, price: 94, qty: 4.787, margin: 90, filled: false, canceled: false, filledAt: null },
+    ],
+    filledQty: 1,
+    avgPrice: 100,
+    breaker: 91.5,
+    trailOn: false,
+    peak: null,
+    ...over,
+  });
+
+  it('com camadas pendentes: colocar/manter a próxima limite', () => {
+    const d = nextDirective(mk({}), 99.5, 99);
+    expect(d.headline).toContain('LIMITE C2');
+    expect(d.detail).toContain('1.775 BTC @ 98.5');
+    expect(d.detail).toContain('−1.5%');
+  });
+
+  it('com escada cheia e trailing ativo: saída no recuo do pico', () => {
+    const d = nextDirective(
+      mk({
+        trailOn: true,
+        peak: 104,
+        filledQty: 10.411,
+        avgPrice: 96.03,
+        layers: mk({}).layers.map((l) => ({ ...l, filled: true, canceled: false })),
+      }),
+      103,
+      103.5,
+    );
+    expect(d.headline).toContain('Trailing');
+    expect(d.detail).toContain('gatilho de saída 103.2'); // 104 × 0.992
+    expect(d.detail).toContain('10.411 BTC');
+  });
+
+  it('sem trailing: saída no toque da EMA20', () => {
+    const d = nextDirective(mk({ layers: mk({}).layers.map((l) => ({ ...l, filled: true, canceled: false })), filledQty: 10.411, avgPrice: 96.03 }), 99.5, 98.9);
+    expect(d.headline).toContain('EMA20');
+    expect(d.detail).toContain('99.5');
+    expect(d.detail).toContain('10.411 BTC');
   });
 });

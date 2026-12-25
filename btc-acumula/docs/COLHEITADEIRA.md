@@ -79,3 +79,21 @@ python bot/colheitadeira.py        # TESTNET por padrão (sandbox Binance Future
 Regras: nunca commitar chaves; validar ≥2 semanas na testnet; **backtest histórico antes de
 capital real** (1–2 anos de 1h via ccxt — mesma receita de download do SNIPER). Não é
 recomendação financeira; estratégias alavancadas podem perder a margem inteira do ciclo.
+
+## Cartão "FAÇA ISSO" (aba Colheita)
+
+A aba monta a operação **pronta para execução manual** na Binance Futures, com todas as
+especificações: 6 passos numerados (C1 mercado · C2–C4 limite maker · disjuntor · alvo EMA20),
+quantidade em BTC já ajustada ao stepSize 0,001 (arredondamento para baixo), preços com 1 decimal,
+margem por passo e o texto completo via **Copiar plano**. Três estados:
+
+- **Armado (sem ciclo):** plano projetado do preço atual para o lado escolhido — "execute QUANDO o
+  alerta GATILHO disparar"; no gatilho a base vira a abertura do candle seguinte.
+- **Ciclo vivo:** a **próxima ação do operador** em destaque (diretiva do motor, na ordem do bot:
+  deixar limite pendente → alvo EMA20 → trailing do pico) + **checklist riscável** persistido
+  (IndexedDB, um por ciclo; passo 1 é automático).
+- **Encerramento:** se a sombra fechou nos últimos 2h, lembra de fechar residual manual a mercado
+  (reduceOnly).
+
+Selo de validade em todos os estados: "calculado com preço X às HH:MM · reavalie se andar >0,5%".
+Motor: `buildManualPlan`/`planToText`/`nextDirective` em `lib/colheita.ts` (testes dedicados).
